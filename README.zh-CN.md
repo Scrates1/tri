@@ -1,0 +1,286 @@
+<div align="center">
+
+# `tri` (`try-windows`)
+
+**为每一个想法快速开辟独立实验目录 —— 专为 Windows 与 PowerShell 原生打造。**
+
+[![CI](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-2563eb)](#30-%E7%A7%92%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%9C%A8-windows-%E4%B8%8A%E4%BD%BF%E7%94%A8-tri)
+[![Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981)](#%E6%9E%B6%E6%9E%84%E6%80%A7%E8%83%BD%E4%B8%8E%E5%AE%89%E5%85%A8%E4%BF%9D%E9%9A%9C)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
+
+**[English](README.md)** · **简体中文** · **[更新日志](CHANGELOG.md)**
+
+<br />
+
+<img src="assets/tui-preview.svg" alt="tri 在 Windows PowerShell 中运行的交互式模糊选择界面预览" width="840" />
+
+</div>
+
+---
+
+## 为什么在 Windows 上使用 `tri`？
+
+受 Tobias Lütke 的 [`tobi/try`](https://github.com/tobi/try) 启发，**`tri`** 为每一个临时原型、GitHub PR 评审或技术实验分配清晰的日期前缀目录（`YYYY-MM-DD-name`），并让你在毫秒内重新定位和切换过去 —— 直接作用于当前 PowerShell 会话。
+
+它不依赖 Ruby、WSL 或脆弱的 `eval` Shell 钩子，而是面向 Windows PowerShell 5.1 与 PowerShell 7+ 原生构建，内置预编译 C# 终端界面与模糊排序引擎。
+
+| 维度 | `tri` (`try-windows`) | 上游 `tobi/try` |
+| --- | --- | --- |
+| **入口命令** | `tri` *（PowerShell 将 `try` 作为保留关键字）* | `try` |
+| **运行时与依赖** | 原生 PowerShell + 预编译 C# DLL（**零** Ruby、WSL 或 .NET SDK 依赖） | Ruby + POSIX Shell |
+| **Shell 集成方式** | 通过 `PSModulePath` 原生发现 —— **不修改** `$PROFILE`、`PATH`，**无** `eval` 注入 | 在 Shell profile 中执行 `eval "$(try init)"` |
+| **冷启动 / 热调用** | **117–184 ms** 冷启动（预编译 DLL）· 同终端后续调用 **~0 ms** | 每次调用需启动 Ruby 解释器 |
+| **模糊匹配算法** | 非贪心 DP 最优子序列匹配 + 最近使用加权（5,000 目录端到端 **13–17 ms**） | 贪心子序列匹配 |
+| **Unicode 与键盘** | 东亚宽字符（中文/CJK、Emoji）对齐、字素簇光标编辑、AltGr 国际键盘字符支持 | 标准 POSIX TTY |
+| **Windows 文件系统安全** | 全程 `-LiteralPath`、嵌套 Junction/重解析点安全删除、跨卷安全迁移 | POSIX `rm` / `mv` |
+
+> **范围说明：** 本项目是受 `tobi/try` 启发的独立 Windows/PowerShell 实现，并非上游官方发布版。未移植终端复用器的标签页重命名功能。
+
+---
+
+## 30 秒快速上手
+
+### 安装
+
+克隆仓库并在 PowerShell 中运行 `.\install.ps1`：
+
+```powershell
+git clone https://github.com/Scrates1/try-windows.git
+cd try-windows
+.\install.ps1
+tri help
+```
+
+`install.ps1` 会做什么（以及**不会**做什么）：
+- 将 `TryWindows`（`1.2.0`）安装到当前用户“文档”目录下的模块路径：`Documents\PowerShell\Modules\TryWindows\1.2.0` 与 `Documents\WindowsPowerShell\Modules\TryWindows\1.2.0`。
+- 自动为本机可用的 PowerShell 7（`pwsh`）和 Windows PowerShell 5.1（`powershell`）各自预编译对应运行时的引擎 DLL。
+- **不修改** `$PROFILE`、`PATH`、`ExecutionPolicy` 或 Git 配置，**不需要管理员权限**；新开 PowerShell 窗口自动发现 `tri`。
+
+<details>
+<summary>免安装临时体验（直接导入模块）</summary>
+
+```powershell
+Import-Module .\TryWindows\TryWindows.psd1
+```
+
+首次使用时会自动编译并将 DLL 缓存至 `%LOCALAPPDATA%\TryWindows\cache`（若缓存目录只读或受限，则自动回退到内存编译）。
+
+</details>
+
+### 第一次使用
+
+```powershell
+tri new api gateway bench     # 创建 C:\Users\you\src\tries\2026-12-01-api-gateway-bench 并进入
+tri                           # 打开交互式模糊选择界面
+tri api                       # 带着 "api" 查询词打开选择界面
+tri .                         # Git 仓库内：创建 detached worktree；非 Git 目录：创建普通实验目录
+tri graduate 2026-12-01-api-gateway-bench   # “毕业”移出至正式项目根目录并自动进入
+```
+
+---
+
+## 交互式工作流
+
+所有高频操作都在同一个紧凑的终端闭环内完成 —— 无需退出选择器即可重命名、毕业移出或批量清理实验目录：
+
+```mermaid
+flowchart LR
+    Start["tri 或 tri query"] --> Picker["交互式模糊选择器 TUI"]
+    Picker -->|"Enter 选中匹配项"| Open["进入目录并记录访问时间"]
+    Picker -->|"Enter 选中 + Create"| Create["创建 YYYY-MM-DD-name 并进入"]
+    Picker -->|"Ctrl-R"| Rename["行内重命名"]
+    Picker -->|"Ctrl-G"| Graduate["行内毕业移出"]
+    Picker -->|"Ctrl-D + Enter + y"| Delete["多选标记并安全删除"]
+    Rename -->|"刷新列表与状态栏"| Picker
+    Graduate -->|"刷新列表与状态栏"| Picker
+    Delete -->|"自动 prune worktree 并刷新"| Picker
+    Picker -->|"Esc / Ctrl-C"| Cancel["取消退出，保持当前目录不变"]
+```
+
+---
+
+## 交互界面快捷键
+
+交互式选择器适用于常规 Windows 终端（Windows Terminal、ConHost、VS Code 集成终端等）。在 PowerShell ISE、重定向输入输出或无终端脚本中，请使用[非交互命令](#powershell-%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E8%84%9A%E6%9C%AC)。
+
+| 分类 | 快捷键 | 功能 |
+| --- | --- | --- |
+| **列表导航** | `↑` / `↓`、`Ctrl-P` / `Ctrl-N`、`Ctrl-K` / `Ctrl-J` | 上下移动选中项 |
+| | `PageUp` / `PageDown` | 向上 / 向下翻页 |
+| **行内光标编辑** *（搜索 / 重命名 / 毕业均可用）* | `←` / `→` | 按字素簇左右移动光标 |
+| | `Home` / `Ctrl-A` · `End` / `Ctrl-E` | 跳转至行首 / 行尾 |
+| | `Backspace` / `Delete` | 删除光标前 / 光标处字符 |
+| | `Ctrl-W` | 向后删除一个词 |
+| | `Ctrl-U` | 清空整行输入 |
+| **项目操作** | `Enter` | 进入选中目录、执行 `+ Create`，或在存在删除标记时打开删除确认提示（按 `y` 确认） |
+| | `Ctrl-R` | 行内重命名选中项目 *（未显式改写日期时保留原 `YYYY-MM-DD-` 前缀）* |
+| | `Ctrl-G` | 行内毕业移出选中项目 *（默认去掉日期前缀；支持相对名称或绝对/`~` 路径；原地刷新选择器不切换目录，而命令行 `tri graduate` 会自动进入毕业后的目录）* |
+| | `Ctrl-D` | 切换选中项的红色 `[x]` 删除标记 *（标记时自动下移光标便于连续多选，取消标记时保持不动）* |
+| | `Esc` | 取消子模式提示 → 清空删除标记 → 退出选择器且不切换目录 |
+| | `Ctrl-C` | 取消当前子提示或立即退出选择器 |
+
+---
+
+## 命令速查与 Git 工作流
+
+### 核心命令
+
+| 命令 | 别名 | 说明 |
+| --- | --- | --- |
+| `tri` | — | 打开交互式模糊选择器 |
+| `tri <query>` | — | 带初始查询词 `<query>` 打开选择器 |
+| `tri new <name>` | — | 创建 `YYYY-MM-DD-<name>` *（空白自动转为 `-`）* 并进入 |
+| `tri cd [query]` | — | 仅从已有项目中选择 *（不显示 `+ Create` 项）* |
+| `tri cd <name> -NonInteractive` | — | 面向脚本的严格无歧义跳转 *（0 个或多个匹配时报错）* |
+| `tri list [query]` | — | 输出按相关度排序的 `[pscustomobject]` 对象，供 PowerShell 管道处理 |
+| `tri rename <old> <new>` | `tri mv` | 重命名项目，保留原日期前缀，支持仅改大小写重命名及 Git worktree 链接维护 |
+| `tri delete <name>` | `tri rm` | 安全删除项目目录；删除 worktree 时自动对主仓库执行 `git worktree prune` |
+| `tri graduate <name> [target]` | `tri grad` | 将实验目录移出至毕业根目录 *（或指定绝对路径）*，默认去日期前缀并进入 |
+| `tri migrate <dir> [name]` | — | 将外部已有目录按原 `LastWriteTime` 修改日期移入实验目录并进入 |
+| `tri root` | — | 输出当前生效的实验根目录路径 |
+| `tri help` | `--help`、`-h` | 显示内置帮助信息 |
+| `tri version` | `--version` | 显示当前版本号（`tri 1.2.0`） |
+
+> **以 `-` 开头或与子命令同名的名称：** PowerShell 在传参前会吃掉未加引号的 `--`，因此传入短横线开头的名称可使用 `tri new -- -demo`（创建 `2026-12-01--demo`），而要按字面量搜索子命令同名词（如 `"list"`），请使用 `tri '--' list`（或 `tri -- -- list`）。
+
+### Git 工作流
+
+克隆与 worktree 功能需要系统 `PATH` 中已安装 **Git for Windows**。若 Git 命令失败，`tri` 会报错并保持当前工作目录不变。
+
+```powershell
+# 克隆仓库（支持显式 clone 或 URL 简写：HTTPS、HTTP、SSH、git@）
+tri clone https://github.com/tobi/try.git
+tri clone https://github.com/tobi/try.git my-copy
+tri https://github.com/tobi/try.git
+
+# 直接检出 GitHub Pull Request（自动 fetch refs/pull/<id>/head 并切换到 detached HEAD）
+tri https://github.com/owner/repo/pull/123
+tri https://github.com/owner/repo/pull/123/files   # 同样支持 /commits、/checks、/changes、查询参数与锚点
+
+# 创建独立 Git worktree（显式命令、本地路径简写或当前目录）
+tri worktree 'D:\projects\my-repo' experiment
+tri 'D:\projects\my-repo' experiment
+tri . experiment                                   # 在 Git 仓库（含子目录）内：以仓库根目录名创建 detached worktree
+                                                   # 在非 Git 目录中：平滑回退为创建普通日期前缀实验目录
+```
+
+**Worktree 生命周期自动维护：**
+- 删除（含交互界面 `Ctrl-D` 批量删除）由 `tri` 创建的 Git worktree 时，会自动对主仓库执行 `git worktree prune` 清理失效元数据。
+- 对 Git worktree 执行 `tri rename`、`tri graduate` 或 `tri migrate` 时，优先调用 `git worktree move`（或回退到安全移动 + `git worktree repair`），保持 `.git` 双向引用有效。
+- 准备保留在 worktree 中的修改时，可在该目录执行 `git switch -c my-branch`。
+
+### 配置项与路径优先级
+
+| 配置项 | 优先级 / 默认值 | 示例 |
+| --- | --- | --- |
+| **实验根目录** | `-Path` > `$env:TRY_PATH` > `~/src/tries` | `$env:TRY_PATH = 'D:\experiments'` |
+| **毕业目标根目录** | `-Destination` > `$env:TRY_GRADUATE_PATH` > 实验根目录的父目录 *（若实验根目录为盘符根目录则回退到 `$HOME`）* | `$env:TRY_GRADUATE_PATH = 'D:\projects'` |
+
+```powershell
+# 当前会话生效
+$env:TRY_PATH = 'D:\experiments'
+$env:TRY_GRADUATE_PATH = 'D:\projects'
+
+# 单次命令临时覆盖
+tri -Path 'D:\experiments'
+tri graduate 2026-12-01-api-gateway-bench -Destination 'D:\projects'
+tri graduate 2026-12-01-api-gateway-bench 'D:\projects\api-gateway'
+
+# 永久写入当前用户环境变量（重新打开 PowerShell 后生效）
+[Environment]::SetEnvironmentVariable('TRY_PATH', 'D:\experiments', 'User')
+[Environment]::SetEnvironmentVariable('TRY_GRADUATE_PATH', 'D:\projects', 'User')
+```
+
+---
+
+## PowerShell 自动化与脚本
+
+`tri list` 输出标准 PowerShell 对象（包含 `Name`、`Path`、`LastUsed`、`Score` 字段），模块同时导出符合 PowerShell 动名词规范的标准函数：
+
+```powershell
+# 原生对象管道查询
+tri list api | Select-Object Name, Score, LastUsed | Format-Table -AutoSize
+
+# 脚本专用严格跳转（多匹配绝不盲猜，无匹配绝不自动创建）
+tri cd api-gateway-bench -NonInteractive
+
+# 导出的标准 PowerShell 函数
+New-TryProject    -Name 'demo' -Path 'D:\experiments'              # 返回 DirectoryInfo，不切换当前目录
+Get-TryProject    -Query 'demo' -Path 'D:\experiments'
+Enter-TryProject  -Name '2026-12-01-demo' -Path 'D:\experiments'
+Rename-TryProject -Name '2026-12-01-demo' -NewName 'demo-v2' -Path 'D:\experiments'
+Move-TryProject   -Name '2026-12-01-demo-v2' -Destination 'D:\projects' -Path 'D:\experiments'
+Import-TryProject -SourcePath 'D:\old-lab' -Path 'D:\experiments'
+Remove-TryProject -Name '2026-12-01-demo-v2' -Path 'D:\experiments'  # 支持 -WhatIf 与 -Confirm
+```
+
+**非交互匹配规则：** `tri cd <name> -NonInteractive` 优先匹配唯一的完整目录名或去掉日期前缀后的名称（支持空白归一化为 `-`），其次回退到唯一模糊匹配；若匹配多个或无匹配则抛出明确错误。
+
+---
+
+## 架构、性能与安全保障
+
+以下基准测试数据实测于 `v1.2.0`（Windows，通过 `.\install.ps1` 安装预编译 DLL）：
+
+| 指标 | 实测结果 | 说明 |
+| --- | --- | --- |
+| **冷启动 — PowerShell 7.6 (`pwsh`)** | **184 ms** | 预编译 DLL 缓存前为 838 ms |
+| **冷启动 — Windows PowerShell 5.1** | **117 ms** | 预编译 DLL 缓存前为 203 ms |
+| **热调用（同终端会话后续调用）** | **~0 ms** | 类型已加载在当前运行时上下文中 |
+| **5,000 目录端到端（`LoadItems + Rank`）** | **13–17 ms** | 仅枚举根目录直接子项，不递归扫盘 |
+| **5,000 目录纯模糊排序（`Rank`）** | **3–4 ms** | 复用工作缓冲区 + 最优 DP 子序列剪枝 |
+| **自动化测试套件** | **43 / 43 全部通过** | 同时在 PowerShell 7 与 Windows PowerShell 5.1 验证 |
+
+<details>
+<summary><strong>引擎与元数据存储架构</strong></summary>
+
+- **按运行时区分的预编译 DLL 缓存：** `install.ps1` 将 `TryWindows\Engine.cs` 编译为 `bin\TryWindows.Engine.<runtime><major>.<hash>.dll`，其中 `<runtime>` 为 `netcore`（PS 7+）或 `netfx`（PS 5.1），`<hash>` 为 `Engine.cs` SHA-256 摘要的前 12 位十六进制字符。未安装直接 `Import-Module` 时会自动缓存到 `%LOCALAPPDATA%\TryWindows\cache`，若缓存目录不可写则平滑回退到内存 `Add-Type` 编译。无需安装 .NET SDK。
+- **非贪心 DP 模糊评分引擎：** `Engine.Rank` 将空白规范化为 `-`，同时对完整目录名与去日期前缀后的 slug 评分取较高值，使用带前后界剪枝的精确动态规划奖励行首匹配（`+3.5`）、词边界匹配（`+2.5`）、连续匹配（`+4.5`）、紧凑间距与精确匹配（`+1000`），并叠加时间衰减权重（`4 / sqrt(hours + 1)`）。
+- **原子化访问记录（`.try-windows.json`）：** 最近使用时间独立保存在 `<root>\.try-windows.json`，不篡改项目目录本身的时间戳。写入时通过独占文件锁 `.try-windows.lock` + 临时文件 + `File.Replace` 原子替换，并自动清理已删除目录的陈旧记录。
+
+</details>
+
+<details>
+<summary><strong>Windows 安全与文件系统防护机制</strong></summary>
+
+- **零 `eval` / `Invoke-Expression`：** `tri` 作为原生 PowerShell 函数直接运行在当前会话中，不拼装 Shell 代码求值；剩余参数通过 `PositionalBinding=$false` 原样捕获，调用外部 `git` 时始终使用 `--` 隔离用户输入。
+- **字面量路径处理：** 全程使用 `-LiteralPath` 与 `[WildcardPattern]::Escape(...)`，完整兼容含 `[方括号]`、空格、单引号及中文/Unicode 的路径。
+- **安全递归删除（`DeleteDirectorySafe`）：** 采用迭代式自底向上栈遍历（避免深层 `node_modules` 触发栈溢出），自动清除 `ReadOnly` 属性，并对根目录及每个嵌套子目录检查 `FileAttributes.ReparsePoint` —— 遇到符号链接或 Junction 时仅移除链接本身，绝不穿透删除目标目录。
+- **跨卷安全移动（`MoveDirectorySafe`）：** 同卷采用原子 `Directory.Move`；跨卷时逐文件复制并显式拒绝包含符号链接/Junction 的目录（出错自动回滚清理半成品目标），确认复制完成后再安全删除源目录。
+- **Windows 命名规则校验：** 拒绝 Windows 保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM1–9`、`LPT1–9`）、非法文件名字符、末尾点号/空格、`.try-windows*` 保留前缀以及去日期后超过 120 字符（总长超过 255 字符）的名称；支持 NTFS 上仅修改大小写的两步临时目录安全重命名。
+
+</details>
+
+---
+
+## 开发测试、卸载与致谢
+
+### 运行自动化测试
+
+```powershell
+pwsh -NoProfile -File .\tests\run.ps1
+powershell -NoProfile -File .\tests\run.ps1
+```
+
+全部 **43 项测试** 均在独立临时目录中使用本地 Git 仓库运行（不依赖外网），执行完毕自动清理测试目录。
+
+### 卸载
+
+关闭所有已加载 `TryWindows` 的 PowerShell 窗口，删除模块安装目录（以及可选的 DLL 缓存）即可：
+
+```powershell
+$docs = [Environment]::GetFolderPath('MyDocuments')
+Remove-Item -LiteralPath (Join-Path $docs 'PowerShell\Modules\TryWindows') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $docs 'WindowsPowerShell\Modules\TryWindows') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\TryWindows\cache" -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+你的实验项目目录与 `.try-windows.json` 独立存放，卸载不会影响任何项目数据。
+
+### 许可证与致谢
+
+本项目基于 [MIT 许可证](LICENSE) 发布。
+
+项目灵感源自 Tobias Lütke 的 [`tobi/try`](https://github.com/tobi/try)。`TryWindows/Engine.cs` 中的模糊评分算法参考并改编自上游 `lib/fuzzy.rb`，原作者版权声明与 MIT 许可全文完整保留于 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

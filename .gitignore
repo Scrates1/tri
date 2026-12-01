@@ -1,0 +1,13 @@
+# Build and release outputs
+dist/
+artifacts/
+TryWindows/bin/
+*.dll
+*.pdb
+
+# Local TryWindows metadata
+.try-windows.*
+
+# OS and editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Windows Dual-Shell CI
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Static hygiene and manifest validation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # 1. Verify TryWindows\Engine.cs has no UTF-8 BOM and 0 non-ASCII bytes
+          $enginePath = (Resolve-Path -LiteralPath 'TryWindows\Engine.cs').Path
+          $engineBytes = [System.IO.File]::ReadAllBytes($enginePath)
+          if ($engineBytes.Length -ge 3 -and $engineBytes[0] -eq 0xEF -and $engineBytes[1] -eq 0xBB -and $engineBytes[2] -eq 0xBF) {
+            throw "$enginePath must not have a UTF-8 BOM."
+          }
+          for ($i = 0; $i -lt $engineBytes.Length; $i++) {
+            if ($engineBytes[$i] -gt 127) {
+              throw "$enginePath contains non-ASCII byte 0x$($engineBytes[$i].ToString('X2')) at offset $i."
+            }
+          }
+          Write-Host "OK: $enginePath has no BOM and is pure ASCII ($($engineBytes.Length) bytes)."
+
+          # 2. Verify all TryWindows\**\*.ps1, *.psm1, *.psd1 and install.ps1 have UTF-8 BOM and 0 non-ASCII bytes
+          $strictPsFiles = @(Get-ChildItem -Path 'TryWindows' -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1')
+          $strictPsFiles += Get-Item -LiteralPath 'install.ps1'
+          if ($strictPsFiles.Count -lt 2) {
+            throw 'Expected PowerShell module files under TryWindows and install.ps1.'
+          }
+          foreach ($file in $strictPsFiles) {
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            if (-not $hasBom) {
+              throw "$($file.FullName) is missing a UTF-8 BOM."
+            }
+            for ($i = 3; $i -lt $bytes.Length; $i++) {
+              if ($bytes[$i] -gt 127) {
+                throw "$($file.FullName) contains non-ASCII byte 0x$($bytes[$i].ToString('X2')) at offset $i."
+              }
+            }
+            Write-Host "OK: $($file.FullName) has UTF-8 BOM and pure ASCII."
+          }
+
+          # 3. Verify all tests\*.ps1 have UTF-8 BOM
+          $testFiles = @(Get-ChildItem -Path 'tests' -File -Filter '*.ps1')
+          if ($testFiles.Count -eq 0) {
+            throw 'No test scripts found under tests\.'
+          }
+          foreach ($file in $testFiles) {
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            if (-not $hasBom) {
+              throw "$($file.FullName) is missing a UTF-8 BOM."
+            }
+            Write-Host "OK: $($file.FullName) has UTF-8 BOM."
+          }
+
+          # 4. Validate module manifest on both PowerShell 7 and Windows PowerShell 5.1
+          pwsh -NoProfile -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\TryWindows\TryWindows.psd1 | Out-Null'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Test-ModuleManifest failed on pwsh (exit code $LASTEXITCODE)."
+          }
+          Write-Host 'OK: Test-ModuleManifest passed on pwsh.'
+
+          powershell -NoProfile -ExecutionPolicy Bypass -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\TryWindows\TryWindows.psd1 | Out-Null'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Test-ModuleManifest failed on powershell (exit code $LASTEXITCODE)."
+          }
+          Write-Host 'OK: Test-ModuleManifest passed on powershell.'
+
+      - name: Run test suite on PowerShell 7 (pwsh)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File .\tests\run.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run test suite on Windows PowerShell 5.1 (powershell)
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run.ps1
+
+      - name: Install module
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\install.ps1
+
+      - name: Verify PowerShell 7 auto-discovery and precompiled DLL
+        shell: cmd
+        run: |
+          pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected pwsh version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TryWindowsV3.Engine].Assembly.Location; if ($loc -notlike '*\PowerShell\Modules\TryWindows\1.2.0\bin\TryWindows.Engine.netcore*.dll') { throw ('Unexpected pwsh assembly location: ' + $loc) }; Write-Host ('OK pwsh: ' + $v + ' @ ' + $loc)"
+
+      - name: Verify Windows PowerShell 5.1 auto-discovery and precompiled DLL
+        shell: cmd
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected powershell version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TryWindowsV3.Engine].Assembly.Location; if ($loc -notlike '*\WindowsPowerShell\Modules\TryWindows\1.2.0\bin\TryWindows.Engine.netfx4.*.dll') { throw ('Unexpected powershell assembly location: ' + $loc) }; Write-Host ('OK powershell: ' + $v + ' @ ' + $loc)"
