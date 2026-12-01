@@ -1,0 +1,3691 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="referrer" content="no-referrer" />
+  <title>tri (try-windows) — Fresh Directories for Every Vibe, Native to Windows</title>
+  <meta name="description" content="Fresh experiment directories for every idea — native to Windows & PowerShell. Precompiled C# DP fuzzy engine, zero $PROFILE edits, zero dependencies, 13ms for 5,000 dirs." />
+  <meta property="og:title" content="tri (try-windows) — Native Windows & PowerShell Fuzzy Experiment Picker" />
+  <meta property="og:description" content="Fresh directories for every vibe — native to Windows. Try the live interactive browser terminal playground." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://scrates1.github.io/try-windows/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b101b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%2300f5d4' stroke-width='2.5' stroke-opacity='0.6'/%3E%3Ctext x='12' y='43' font-family='monospace' font-weight='800' font-size='28' fill='%2338bdf8'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #060911;
+      --bg-surface: #0b111e;
+      --bg-elevated: #101829;
+      --bg-terminal: #0b1019;
+      --bg-titlebar: #161d2b;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-bright: rgba(56, 189, 248, 0.36);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #8b949e;
+      --cyan: #00f5d4;
+      --blue: #38bdf8;
+      --violet: #8b5cf6;
+      --amber: #facc15;
+      --green: #4ade80;
+      --red: #f87171;
+      --font-display: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, 'Microsoft YaHei UI', sans-serif;
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', 'Microsoft YaHei UI', 'PingFang SC', monospace;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-win: 0 28px 90px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.18), 0 0 60px -15px rgba(0, 245, 212, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* Animated Drifting Neon Grid + Ambient Glow Orbs */
+    .bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: -80px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 245, 212, 0.045) 1px, transparent 1px);
+      background-size: 56px 56px;
+      animation: gridMove 26s linear infinite;
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 20%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 60%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 20%, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.35) 60%, transparent 100%);
+      will-change: transform;
+    }
+
+    @keyframes gridMove {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(56px, 56px, 0); }
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.24;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 540px;
+      height: 540px;
+      top: -140px;
+      left: -100px;
+      background: radial-gradient(circle, var(--cyan) 0%, transparent 70%);
+      animation: orbFloat1 18s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 620px;
+      height: 620px;
+      top: 120px;
+      right: -180px;
+      background: radial-gradient(circle, var(--blue) 0%, transparent 70%);
+      animation: orbFloat2 22s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 480px;
+      height: 480px;
+      bottom: -120px;
+      left: 35%;
+      background: radial-gradient(circle, var(--violet) 0%, rgba(250, 204, 21, 0.28) 45%, transparent 72%);
+      opacity: 0.18;
+      animation: orbFloat3 25s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(60px, 45px, 0) scale(1.12); }
+    }
+    @keyframes orbFloat2 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(-70px, 60px, 0) scale(1.08); }
+    }
+    @keyframes orbFloat3 {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(50px, -55px, 0) scale(1.15); }
+    }
+
+    /* Layout & Navigation */
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(6, 9, 17, 0.72);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.18), rgba(56, 189, 248, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--cyan);
+      font-size: 0.75rem;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.18);
+    }
+
+    .brand-sub {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.8rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.18s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .lang-toggle:hover {
+      border-color: var(--border-bright);
+    }
+
+    .lang-opt {
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .lang-opt.active {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.22), rgba(56, 189, 248, 0.28));
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    .nav-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .nav-gh:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: var(--border-bright);
+      transform: translateY(-1px);
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(11, 17, 30, 0.8);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      box-shadow: 0 0 28px -6px rgba(0, 245, 212, 0.26);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      margin-bottom: 26px;
+      animation: fadeDown 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulseGlow 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.82); }
+    }
+
+    .hero-title-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      animation: heroSlam 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(4.2rem, 11vw, 7.6rem);
+      font-weight: 700;
+      line-height: 0.94;
+      letter-spacing: -0.055em;
+      background: linear-gradient(110deg, #ffffff 10%, #00f5d4 38%, #38bdf8 62%, #facc15 88%, #ffffff 100%);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: sheenMove 7s linear infinite;
+      filter: drop-shadow(0 10px 42px rgba(0, 245, 212, 0.2));
+    }
+
+    .hero-caret {
+      display: inline-block;
+      width: clamp(12px, 2vw, 22px);
+      height: clamp(3.2rem, 7.8vw, 5.4rem);
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--cyan), var(--blue));
+      box-shadow: 0 0 24px rgba(0, 245, 212, 0.55);
+      animation: caretBlink 1.15s steps(2, start) infinite;
+      transform: translateY(4px);
+    }
+
+    @keyframes sheenMove {
+      0% { background-position: 0% center; }
+      100% { background-position: 240% center; }
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.14; }
+    }
+
+    @keyframes heroSlam {
+      0% { opacity: 0; transform: translateY(22px) scale(0.94); filter: blur(6px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes fadeDown {
+      0% { opacity: 0; transform: translateY(-10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-tagline {
+      margin: 0 auto 14px;
+      max-width: 720px;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 3vw, 2.05rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.24;
+      animation: heroSlam 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+    }
+
+    .hero-sub {
+      margin: 0 auto 34px;
+      max-width: 630px;
+      font-size: clamp(0.96rem, 1.8vw, 1.08rem);
+      color: var(--text-secondary);
+      animation: heroSlam 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+
+    .hero-sub code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      color: #7dd3fc;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      animation: heroSlam 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f5d4 0%, #38bdf8 100%);
+      color: #04101a;
+      box-shadow: 0 10px 30px -8px rgba(0, 245, 212, 0.5);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 38px -8px rgba(0, 245, 212, 0.65);
+    }
+
+    .btn-secondary {
+      background: rgba(16, 24, 41, 0.85);
+      color: var(--text-primary);
+      border-color: rgba(148, 163, 184, 0.24);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--blue);
+      background: rgba(24, 36, 61, 0.92);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-ghost:hover {
+      transform: translateY(-2px);
+      color: var(--text-primary);
+      border-color: rgba(148, 163, 184, 0.34);
+    }
+
+    /* Infinite Marquee Ribbon */
+    .marquee-wrap {
+      margin: 46px 0 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      background: rgba(11, 17, 30, 0.55);
+      overflow: hidden;
+      position: relative;
+      mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 34s linear infinite;
+      will-change: transform;
+    }
+
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    .marquee-group {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 13px 14px;
+      flex-shrink: 0;
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .marquee-sep {
+      color: var(--cyan);
+      opacity: 0.65;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    /* Section Headers */
+    section {
+      padding: 72px 0;
+    }
+
+    .section-head {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 42px;
+    }
+
+    .section-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 4vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .section-desc {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    /* Reveal animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =======================================================
+       LIVE INTERACTIVE WINDOWS TERMINAL PLAYGROUND (#demo)
+       ======================================================= */
+    #demo {
+      padding-top: 38px;
+    }
+
+    .terminal-shell {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .wt-window {
+      border-radius: 14px;
+      background: linear-gradient(180deg, #101622 0%, #0a0f18 100%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: var(--shadow-win);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+    }
+
+    .wt-window.is-focused {
+      border-color: rgba(0, 245, 212, 0.5);
+      box-shadow: 0 28px 95px -16px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(0, 245, 212, 0.32), 0 0 70px -12px rgba(0, 245, 212, 0.25);
+    }
+
+    /* Windows 11 Terminal Title Bar */
+    .wt-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      padding: 0 12px 0 10px;
+      background: linear-gradient(180deg, #1b2230 0%, #151b26 100%);
+      border-bottom: 1px solid #263042;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .wt-tabs {
+      display: flex;
+      align-items: flex-end;
+      height: 100%;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .wt-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px 0 10px;
+      border-radius: 8px 8px 0 0;
+      background: #101622;
+      border: 1px solid #263042;
+      border-bottom: none;
+      color: #e6edf3;
+      font-size: 0.78rem;
+      font-weight: 500;
+      position: relative;
+      top: 1px;
+      min-width: 0;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wt-tab > span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wt-tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 15px;
+      border-radius: 3px;
+      background: #173459;
+      border: 1px solid #38bdf8;
+      color: #38bdf8;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .wt-tab-plus {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      margin-bottom: 5px;
+      border-radius: 6px;
+      color: #6e7681;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .wt-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      transition: all 0.18s ease;
+    }
+
+    .mode-pill:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .mode-pill.interactive {
+      border-color: rgba(74, 222, 128, 0.45);
+      background: rgba(74, 222, 128, 0.14);
+      color: #86efac;
+    }
+
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .reset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(148, 163, 184, 0.4);
+      color: #fff;
+    }
+
+    .wt-caption-btns {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: 8px;
+      padding-left: 10px;
+      border-left: 1px solid rgba(148, 163, 184, 0.14);
+      color: #8b949e;
+      font-size: 0.75rem;
+    }
+
+    /* Terminal Screen Body */
+    .wt-screen {
+      position: relative;
+      min-height: 418px;
+      padding: 18px 22px 16px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e6edf3;
+      cursor: text;
+      outline: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .wt-hidden-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+      top: 0;
+      left: 0;
+    }
+
+    .tui-header {
+      color: #22d3ee;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tui-hint-chip {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #64748b;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.07);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .tui-root {
+      color: #6b7280;
+      font-size: 0.85em;
+      margin-top: 2px;
+      margin-bottom: 12px;
+    }
+
+    .tui-query-line {
+      display: flex;
+      align-items: center;
+      min-height: 28px;
+      margin-bottom: 10px;
+      white-space: pre;
+      overflow: hidden;
+    }
+
+    .tui-prompt-arrow {
+      color: #38bdf8;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tui-prompt-rename {
+      color: #facc15;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tui-prompt-grad {
+      color: #00f5d4;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tui-prompt-del {
+      color: #f87171;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tui-input-span {
+      display: inline-flex;
+      align-items: center;
+      white-space: pre;
+    }
+
+    .tui-cursor {
+      display: inline-block;
+      background: #e6edf3;
+      color: #0b1019;
+      min-width: 0.62em;
+      text-align: center;
+      border-radius: 1px;
+      animation: termCursor 1.05s steps(2, start) infinite;
+    }
+
+    @keyframes termCursor {
+      0%, 55% { opacity: 1; }
+      56%, 100% { opacity: 0.25; }
+    }
+
+    .tui-sub-preview {
+      color: #64748b;
+      margin-left: 10px;
+      font-size: 0.86em;
+    }
+
+    .tui-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 236px;
+    }
+
+    .tui-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.08s ease;
+      min-height: 27px;
+      white-space: nowrap;
+    }
+
+    .tui-row:hover:not(.is-selected) {
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .tui-row.is-selected {
+      background: linear-gradient(90deg, #e5edf7 0%, #d8e3f0 100%);
+      color: #0f172a;
+    }
+
+    .tui-row-left {
+      display: inline-flex;
+      align-items: baseline;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tui-row-name {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tui-row-pointer {
+      width: 22px;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .tui-mark-tag {
+      color: #f87171;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .tui-row.is-selected .tui-mark-tag {
+      color: #dc2626;
+    }
+
+    .tui-date-prefix {
+      color: #6b7280;
+    }
+
+    .tui-row.is-selected .tui-date-prefix {
+      color: #526071;
+    }
+
+    .tui-match-char {
+      color: #facc15;
+      font-weight: 700;
+    }
+
+    .tui-row.is-selected .tui-match-char {
+      color: #0b0f17;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .tui-row-meta {
+      flex-shrink: 0;
+      color: #6b7280;
+      font-size: 0.9em;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tui-row.is-selected .tui-row-meta {
+      color: #334155;
+    }
+
+    .tui-wt-badge {
+      font-size: 0.72em;
+      padding: 0 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .tui-row.is-selected .tui-wt-badge {
+      background: rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+
+    .tui-row-create {
+      color: #4ade80;
+    }
+
+    .tui-row-create.is-selected {
+      background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    .tui-empty {
+      color: #64748b;
+      padding: 10px 26px;
+      font-style: italic;
+    }
+
+    .tui-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #1e2633;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .tui-status-line {
+      color: #8b949e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tui-toast {
+      color: #4ade80;
+      font-weight: 600;
+    }
+
+    .tui-toast.warn {
+      color: #facc15;
+    }
+
+    .tui-toast.danger {
+      color: #f87171;
+    }
+
+    .tui-legend {
+      color: #8b949e;
+      margin-top: 2px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Shell Entered State View */
+    .shell-view {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 360px;
+    }
+
+    .shell-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .shell-ps-path {
+      color: #38bdf8;
+    }
+
+    .shell-ok {
+      color: #4ade80;
+    }
+
+    .shell-dim {
+      color: #6b7280;
+    }
+
+    .shell-cmd-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+
+    .shell-reopen-bar {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #1e2633;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .shell-reopen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.2), rgba(56, 189, 248, 0.24));
+      border: 1px solid rgba(0, 245, 212, 0.45);
+      color: #e6edf3;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .shell-reopen-btn:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.3), rgba(56, 189, 248, 0.34));
+    }
+
+    /* Keycap Action Bar Below Terminal */
+    .keycap-dock {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(11, 17, 30, 0.72);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .keycap-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .keycap-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+      color: #cbd5e1;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .keycap-btn:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .keycap-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .keycap-kbd {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+
+    .sample-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 245, 212, 0.08);
+      border: 1px solid rgba(0, 245, 212, 0.24);
+      color: #5eead4;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .sample-chip:hover {
+      background: rgba(0, 245, 212, 0.18);
+      transform: translateY(-1px);
+    }
+
+    /* =======================================================
+       10-SECOND INSTALL SECTION (#install)
+       ======================================================= */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .install-card {
+      background: linear-gradient(180deg, rgba(16, 24, 41, 0.85) 0%, rgba(11, 17, 30, 0.9) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.22s ease, transform 0.22s ease;
+    }
+
+    .install-card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-3px);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(0, 245, 212, 0.14);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+    }
+
+    .install-card h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 600;
+    }
+
+    .install-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .code-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: #070b13;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .code-box code {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: pre;
+      color: #7dd3fc;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      color: #ffffff;
+    }
+
+    .copy-btn.copied {
+      background: rgba(74, 222, 128, 0.18);
+      border-color: rgba(74, 222, 128, 0.5);
+      color: #86efac;
+    }
+
+    .hardcore-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 22px 26px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(125deg, rgba(250, 204, 21, 0.08) 0%, rgba(16, 24, 41, 0.92) 45%, rgba(0, 245, 212, 0.08) 100%);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      box-shadow: 0 12px 40px -18px rgba(250, 204, 21, 0.22);
+    }
+
+    .hardcore-meta h3 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fef08a;
+    }
+
+    .hardcore-meta p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .hardcore-code {
+      min-width: 240px;
+    }
+
+    /* =======================================================
+       VERIFIED BENCHMARKS SECTION (#benchmarks)
+       ======================================================= */
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .bench-card {
+      padding: 24px 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(16, 24, 41, 0.85) 0%, rgba(11, 17, 30, 0.92) 100%);
+      border: 1px solid var(--border-subtle);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .bench-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-bright);
+    }
+
+    .bench-val {
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #ffffff 20%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bench-card.accent-blue .bench-val {
+      background: linear-gradient(135deg, #ffffff 20%, var(--blue) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .bench-card.accent-amber .bench-val {
+      background: linear-gradient(135deg, #ffffff 20%, var(--amber) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .bench-label {
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    .bench-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .bench-compare {
+      padding: 22px 24px;
+      border-radius: var(--radius-lg);
+      background: rgba(11, 17, 30, 0.8);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .bar-group-title {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bar-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 245, 212, 0.14);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      font-family: var(--font-mono);
+    }
+
+    .bar-track {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0;
+      transition: width 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .bar-fill.fast {
+      background: linear-gradient(90deg, var(--cyan), var(--blue));
+      box-shadow: 0 0 14px rgba(0, 245, 212, 0.45);
+    }
+
+    .bar-fill.slow {
+      background: rgba(148, 163, 184, 0.4);
+    }
+
+    /* =======================================================
+       FEATURE BENTO GRID (#features)
+       ======================================================= */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .bento-card {
+      position: relative;
+      padding: 26px 24px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(16, 24, 41, 0.82) 0%, rgba(11, 17, 30, 0.92) 100%);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .bento-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 245, 212, 0.13), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      pointer-events: none;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .bento-card:hover::before {
+      opacity: 1;
+    }
+
+    .bento-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .bento-card h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .bento-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 32px;
+      padding: 40px 0 54px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(6, 9, 17, 0.65);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .footer-credit {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .footer-credit a {
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .footer-credit a:hover {
+      color: var(--cyan);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.18s ease;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .bench-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .bento-grid,
+      .install-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bench-compare {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .hero {
+        padding: 48px 0 32px;
+      }
+      .wt-caption-btns,
+      .wt-tab-plus,
+      .tui-hint-chip {
+        display: none;
+      }
+      .wt-screen {
+        padding: 14px 12px 12px;
+        font-size: 12px;
+        min-height: 390px;
+      }
+      .tui-row {
+        padding: 3px 6px;
+      }
+      .install-grid,
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+      .bench-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bench-grid .bench-card:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .container {
+        padding: 0 14px;
+      }
+      .brand-sub {
+        display: none;
+      }
+      .wt-titlebar {
+        padding: 0 8px;
+      }
+      .wt-tab {
+        padding: 0 8px;
+        font-size: 0.72rem;
+      }
+      .reset-btn span {
+        display: none;
+      }
+      .tui-row-meta .tui-wt-badge {
+        display: none;
+      }
+    }
+
+    /* Respect Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .bg-grid,
+      .orb,
+      .pulse-dot,
+      .hero-title,
+      .hero-caret,
+      .marquee-track,
+      .tui-cursor,
+      .hero-pill,
+      .hero-title-wrap,
+      .hero-tagline,
+      .hero-sub,
+      .hero-ctas {
+        animation: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .bar-fill {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Ambient Background -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="orb orb-1" data-parallax="0.06"></div>
+    <div class="orb orb-2" data-parallax="-0.08"></div>
+    <div class="orb orb-3" data-parallax="0.04"></div>
+  </div>
+
+  <div class="page-wrap">
+    <!-- Top Sticky Navigation -->
+    <header class="site-nav">
+      <div class="container nav-inner">
+        <a href="#" class="brand" aria-label="tri try-windows home">
+          <span class="brand-icon">&gt;_</span>
+          <span>tri</span>
+          <span class="brand-sub">try-windows</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Main navigation">
+          <a href="#demo" data-i18n="nav_demo">Playground</a>
+          <a href="#install" data-i18n="nav_install">Install</a>
+          <a href="#benchmarks" data-i18n="nav_bench">Benchmarks</a>
+          <a href="#features" data-i18n="nav_features">Features</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" class="lang-toggle" id="langToggle" aria-label="Switch language between English and Chinese">
+            <span class="lang-opt active" data-lang="en">EN</span>
+            <span class="lang-opt" data-lang="zh">中文</span>
+          </button>
+          <a class="nav-gh" href="https://github.com/Scrates1/try-windows" target="_blank" rel="noopener noreferrer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span data-i18n="hero_pill">⚡ Native Windows &amp; PowerShell · Zero Dependencies</span>
+          </div>
+
+          <div class="hero-title-wrap">
+            <h1 class="hero-title">tri</h1>
+            <span class="hero-caret" aria-hidden="true"></span>
+          </div>
+
+          <p class="hero-tagline" data-i18n="hero_tagline">Fresh directories for every vibe — native to Windows.</p>
+          <p class="hero-sub" id="heroSub">
+            <span data-i18n="hero_sub_pre">Give every quick prototype, GitHub PR review, or scratchpad a dated home (</span><code>YYYY-MM-DD-name</code><span data-i18n="hero_sub_post">) and jump back in milliseconds — powered by a precompiled C# DP fuzzy engine for PowerShell 5.1 &amp; 7+.</span>
+          </p>
+
+          <div class="hero-ctas">
+            <a href="#demo" class="btn btn-primary" data-i18n="cta_demo">Try Live Playground ↓</a>
+            <a href="#install" class="btn btn-secondary" data-i18n="cta_install">Install in 10s ↓</a>
+            <a href="https://github.com/Scrates1/try-windows" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">GitHub ↗</a>
+          </div>
+        </div>
+
+        <!-- Infinite Marquee Ribbon -->
+        <div class="marquee-wrap" aria-label="Key capabilities">
+          <div class="marquee-track">
+            <div class="marquee-group">
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_1">Zero $PROFILE Edits</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_2">No Ruby</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_3">No WSL</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_4">13ms for 5,000 Dirs</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_5">Optimal DP Fuzzy Search</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_6">Worktree Safe</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_7">PowerShell 5.1 &amp; 7+</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">43/43 Verified Tests</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_9">CJK &amp; Emoji Aligned</span></span>
+            </div>
+            <div class="marquee-group" aria-hidden="true">
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_1">Zero $PROFILE Edits</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_2">No Ruby</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_3">No WSL</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_4">13ms for 5,000 Dirs</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_5">Optimal DP Fuzzy Search</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_6">Worktree Safe</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_7">PowerShell 5.1 &amp; 7+</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">43/43 Verified Tests</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_9">CJK &amp; Emoji Aligned</span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Interactive tri Terminal Playground -->
+      <section id="demo">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="section-kicker" data-i18n="demo_kicker">LIVE BROWSER SIMULATOR</span>
+            <h2 class="section-title"><span data-i18n="demo_title_pre">Play with </span><code style="font-family:var(--font-mono);color:var(--cyan);">tri</code><span data-i18n="demo_title_post"> right here</span></h2>
+            <p class="section-desc" data-i18n="demo_desc">
+              Running a faithful JS port of TryWindowsV3.Engine.Rank — click inside or start typing anytime to take over from Auto-Demo.
+            </p>
+          </div>
+
+          <div class="terminal-shell reveal">
+            <div class="wt-window" id="wtWindow">
+              <!-- Windows 11 Terminal Title Bar -->
+              <div class="wt-titlebar">
+                <div class="wt-tabs">
+                  <div class="wt-tab">
+                    <span class="wt-tab-badge">&gt;_</span>
+                    <span>Windows PowerShell — tri</span>
+                  </div>
+                  <div class="wt-tab-plus" aria-hidden="true">+</div>
+                </div>
+
+                <div class="wt-controls-right">
+                  <button type="button" class="mode-pill" id="modeToggleBtn" title="Toggle Auto-Demo / Interactive Mode">
+                    <span class="mode-dot" aria-hidden="true"></span>
+                    <span id="modePillLabel">Auto-Demo</span>
+                  </button>
+                  <button type="button" class="reset-btn" id="resetDemoBtn" title="Reset playground directories">
+                    ↻ <span data-i18n="btn_reset">Reset Demo</span>
+                  </button>
+                  <div class="wt-caption-btns" aria-hidden="true">
+                    <span>─</span>
+                    <span>□</span>
+                    <span>✕</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Terminal Surface -->
+              <div class="wt-screen" id="wtScreen" tabindex="-1" role="application" aria-label="Interactive tri fuzzy picker terminal simulator">
+                <input type="text" id="wtInput" class="wt-hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Terminal keyboard input" />
+                <div id="wtContent"></div>
+              </div>
+            </div>
+
+            <!-- Tactile Clickable Keycap Dock -->
+            <div class="keycap-dock" aria-label="Interactive terminal controls">
+              <div class="keycap-group">
+                <button type="button" class="keycap-btn" data-action="up"><span class="keycap-kbd">↑</span></button>
+                <button type="button" class="keycap-btn" data-action="down"><span class="keycap-kbd">↓</span></button>
+                <button type="button" class="keycap-btn" data-action="enter"><span class="keycap-kbd">Enter</span> <span data-i18n="key_open">Open</span></button>
+                <button type="button" class="keycap-btn" data-action="rename"><span class="keycap-kbd">Ctrl-R</span> <span data-i18n="key_rename">Rename</span></button>
+                <button type="button" class="keycap-btn" data-action="graduate"><span class="keycap-kbd">Ctrl-G</span> <span data-i18n="key_grad">Graduate</span></button>
+                <button type="button" class="keycap-btn" data-action="mark"><span class="keycap-kbd">Ctrl-D</span> <span data-i18n="key_mark">Mark</span></button>
+                <button type="button" class="keycap-btn" data-action="clear"><span class="keycap-kbd">Ctrl-U</span> <span data-i18n="key_clear">Clear</span></button>
+                <button type="button" class="keycap-btn" data-action="esc"><span class="keycap-kbd">Esc</span></button>
+              </div>
+              <div class="keycap-group">
+                <button type="button" class="sample-chip" data-sample="api">filter: "api"</button>
+                <button type="button" class="sample-chip" data-sample="网关">filter: "网关"</button>
+                <button type="button" class="sample-chip" data-sample="rs">filter: "rs"</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10-Second Install Section -->
+      <section id="install">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="section-kicker" data-i18n="install_kicker">10-SECOND INSTALL</span>
+            <h2 class="section-title" data-i18n="install_title">Zero $PROFILE edits. Zero admin rights.</h2>
+            <p class="section-desc" data-i18n="install_desc">
+              Installs cleanly into your user PowerShell Modules folder and precompiles runtime-specific C# engine DLLs automatically.
+            </p>
+          </div>
+
+          <div class="install-grid">
+            <article class="install-card reveal">
+              <div class="step-badge"><span class="step-num">01</span> <span data-i18n="step1_label">CLONE</span></div>
+              <h3 data-i18n="step1_title">Clone the repository</h3>
+              <p data-i18n="step1_desc">Grab the lightweight source from GitHub — pure PowerShell + single-file C# engine.</p>
+              <div class="code-box">
+                <code>git clone https://github.com/Scrates1/try-windows.git</code>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/Scrates1/try-windows.git" data-i18n="copy">Copy</button>
+              </div>
+            </article>
+
+            <article class="install-card reveal">
+              <div class="step-badge"><span class="step-num">02</span> <span data-i18n="step2_label">INSTALL &amp; PRECOMPILE</span></div>
+              <h3 data-i18n="step2_title">Run .\install.ps1</h3>
+              <p data-i18n="step2_desc">Auto-precompiles native DLLs for both PowerShell 5.1 &amp; PowerShell 7+. Never touches $PROFILE or PATH.</p>
+              <div class="code-box">
+                <code>cd try-windows; .\install.ps1</code>
+                <button type="button" class="copy-btn" data-copy="cd try-windows; .\install.ps1" data-i18n="copy">Copy</button>
+              </div>
+            </article>
+
+            <article class="install-card reveal">
+              <div class="step-badge"><span class="step-num">03</span> <span data-i18n="step3_label">LAUNCH</span></div>
+              <h3 data-i18n="step3_title">Run tri anywhere</h3>
+              <p data-i18n="step3_desc">Open the fuzzy picker, spin up a dated experiment, or review a GitHub PR in one command.</p>
+              <div class="code-box">
+                <code>tri new api gateway bench</code>
+                <button type="button" class="copy-btn" data-copy="tri new api gateway bench" data-i18n="copy">Copy</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="hardcore-card reveal">
+            <div class="hardcore-meta">
+              <h3>⚡ <span data-i18n="hardcore_title">Hardcore Mode</span></h3>
+              <p data-i18n="hardcore_desc">When three letters is still too many — optional one-liner for your own $PROFILE (tri itself never edits it).</p>
+            </div>
+            <div class="code-box hardcore-code">
+              <code>Set-Alias t tri</code>
+              <button type="button" class="copy-btn" data-copy="Set-Alias t tri" data-i18n="copy">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Real Verified Benchmarks Section -->
+      <section id="benchmarks">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="section-kicker" data-i18n="bench_kicker">VERIFIED v1.2.0 BENCHMARKS</span>
+            <h2 class="section-title" data-i18n="bench_title">Built for raw Windows speed</h2>
+            <p class="section-desc" data-i18n="bench_desc">
+              Real numbers measured on Windows with precompiled runtime DLLs installed via .\install.ps1.
+            </p>
+          </div>
+
+          <div class="bench-grid">
+            <div class="bench-card reveal">
+              <div class="bench-val" data-count-target="117" data-count-suffix=" ms">117 ms</div>
+              <div class="bench-label" data-i18n="b1_label">PS 5.1 Cold Start</div>
+              <div class="bench-sub" data-i18n="b1_sub">Precompiled netfx4 DLL (down from 203 ms)</div>
+            </div>
+
+            <div class="bench-card accent-blue reveal">
+              <div class="bench-val" data-count-target="184" data-count-suffix=" ms">184 ms</div>
+              <div class="bench-label" data-i18n="b2_label">PS 7.6 Cold Start</div>
+              <div class="bench-sub" data-i18n="b2_sub">Down from 838 ms — 4.5× faster cold load</div>
+            </div>
+
+            <div class="bench-card reveal">
+              <div class="bench-val" data-count-target="13" data-count-suffix=" ms">13 ms</div>
+              <div class="bench-label" data-i18n="b3_label">5,000 Real Dirs</div>
+              <div class="bench-sub" data-i18n="b3_sub">End-to-end LoadItems + DP Rank (3–4 ms pure Rank)</div>
+            </div>
+
+            <div class="bench-card accent-amber reveal">
+              <div class="bench-val" data-count-target="43" data-count-suffix=" / 43">43 / 43</div>
+              <div class="bench-label" data-i18n="b4_label">Tests Passing</div>
+              <div class="bench-sub" data-i18n="b4_sub">Verified on both Windows PS 5.1 &amp; PS 7</div>
+            </div>
+
+            <div class="bench-card accent-blue reveal">
+              <div class="bench-val" data-count-target="0" data-count-suffix="">0</div>
+              <div class="bench-label" data-i18n="b5_label">Dependencies</div>
+              <div class="bench-sub" data-i18n="b5_sub">No Ruby, no WSL, no .NET SDK, no $PROFILE edits</div>
+            </div>
+          </div>
+
+          <div class="bench-compare reveal" id="benchCompare">
+            <div>
+              <div class="bar-group-title">
+                <span data-i18n="bar1_title">PowerShell 7.6 Cold Start (Lower is better)</span>
+                <span class="bar-badge" data-i18n="bar1_badge">4.5× faster</span>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span data-i18n="bar1_new">v1.2.0 Precompiled DLL</span><span>184 ms</span></div>
+                <div class="bar-track"><div class="bar-fill fast" data-bar-width="22%"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span data-i18n="bar1_old">Runtime Add-Type (Before)</span><span>838 ms</span></div>
+                <div class="bar-track"><div class="bar-fill slow" data-bar-width="100%"></div></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="bar-group-title">
+                <span data-i18n="bar2_title">Windows PowerShell 5.1 Cold Start</span>
+                <span class="bar-badge" data-i18n="bar2_badge">1.7× faster</span>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span data-i18n="bar2_new">v1.2.0 Precompiled netfx4 DLL</span><span>117 ms</span></div>
+                <div class="bar-track"><div class="bar-fill fast" data-bar-width="57%"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-meta"><span data-i18n="bar2_old">Runtime Add-Type (Before)</span><span>203 ms</span></div>
+                <div class="bar-track"><div class="bar-fill slow" data-bar-width="100%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature Bento Grid -->
+      <section id="features">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="section-kicker" data-i18n="feat_kicker">ENGINEERED FOR WINDOWS</span>
+            <h2 class="section-title" data-i18n="feat_title">Every edge case, handled natively</h2>
+            <p class="section-desc" data-i18n="feat_desc">
+              No brittle shell-eval wrappers, no broken junctions, no garbled CJK columns — just crisp PowerShell craft.
+            </p>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card reveal">
+              <div class="bento-icon">00</div>
+              <h3 data-i18n="f1_title">Zero $PROFILE · No eval</h3>
+              <p data-i18n="f1_desc">
+                Auto-discovered natively via PSModulePath. Never mutates $PROFILE, PATH, or ExecutionPolicy, and never invokes Invoke-Expression on user input.
+              </p>
+            </article>
+
+            <article class="bento-card reveal">
+              <div class="bento-icon">C#</div>
+              <h3 data-i18n="f2_title">Precompiled C# Engine</h3>
+              <p data-i18n="f2_desc">
+                Runtime-tagged DLLs (netfx4 &amp; netcore) hashed by SHA-256 deliver 117–184 ms cold starts and ~0 ms warm calls inside the same terminal session.
+              </p>
+            </article>
+
+            <article class="bento-card reveal">
+              <div class="bento-icon">DP</div>
+              <h3 data-i18n="f3_title">Optimal DP Fuzzy Match</h3>
+              <p data-i18n="f3_desc">
+                Non-greedy Dynamic Programming scores full names and date-stripped slugs, rewarding word boundaries, consecutive runs, and recency — with East Asian wide-char alignment.
+              </p>
+            </article>
+
+            <article class="bento-card reveal">
+              <div class="bento-icon">⎇</div>
+              <h3 data-i18n="f4_title">Full Git Worktree Lifecycle</h3>
+              <p data-i18n="f4_desc">
+                Spin up detached worktrees with tri ., check out GitHub PR URLs directly, move/rename with git worktree repair, and auto-prune on delete.
+              </p>
+            </article>
+
+            <article class="bento-card reveal">
+              <div class="bento-icon">🛡</div>
+              <h3 data-i18n="f5_title">Junction-Safe Delete &amp; Cross-Volume Move</h3>
+              <p data-i18n="f5_desc">
+                Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.
+              </p>
+            </article>
+
+            <article class="bento-card reveal">
+              <div class="bento-icon">|&gt;</div>
+              <h3 data-i18n="f6_title">Native PowerShell Object Pipeline</h3>
+              <p data-i18n="f6_desc">
+                tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets like New-TryProject and Remove-TryProject -WhatIf.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <a href="#" class="brand">
+            <span class="brand-icon">&gt;_</span>
+            <span>tri</span>
+            <span class="brand-sub">v1.2.0 · MIT</span>
+          </a>
+          <div class="footer-credit">
+            <span data-i18n="footer_credit_pre">Independent Windows/PowerShell implementation inspired by Tobias Lütke's </span><a href="https://github.com/tobi/try" target="_blank" rel="noopener noreferrer">tobi/try</a><span data-i18n="footer_credit_post">.</span>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="https://github.com/Scrates1/try-windows" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/Scrates1/try-windows/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot_releases">Releases (v1.2.0)</a>
+          <a href="https://github.com/Scrates1/try-windows/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
+          <a href="https://github.com/Scrates1/try-windows/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README (中文)</a>
+          <a href="https://github.com/Scrates1/try-windows/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================
+         1. BILINGUAL I18N (EN / 中文)
+         ======================================================= */
+      const I18N = {
+        en: {
+          nav_demo: 'Playground',
+          nav_install: 'Install',
+          nav_bench: 'Benchmarks',
+          nav_features: 'Features',
+          hero_pill: '⚡ Native Windows & PowerShell · Zero Dependencies',
+          hero_tagline: 'Fresh directories for every vibe — native to Windows.',
+          hero_sub_pre: 'Give every quick prototype, GitHub PR review, or scratchpad a dated home (',
+          hero_sub_post: ') and jump back in milliseconds — powered by a precompiled C# DP fuzzy engine for PowerShell 5.1 & 7+.',
+          cta_demo: 'Try Live Playground ↓',
+          cta_install: 'Install in 10s ↓',
+          demo_kicker: 'LIVE BROWSER SIMULATOR',
+          demo_title_pre: 'Play with ',
+          demo_title_post: ' right here',
+          demo_desc: 'Running a faithful JS port of TryWindowsV3.Engine.Rank — click the terminal to take control and start typing anytime.',
+          mq_1: 'Zero $PROFILE Edits',
+          mq_2: 'No Ruby',
+          mq_3: 'No WSL',
+          mq_4: '13ms for 5,000 Dirs',
+          mq_5: 'Optimal DP Fuzzy Search',
+          mq_6: 'Worktree Safe',
+          mq_7: 'PowerShell 5.1 & 7+',
+          mq_8: '43/43 Verified Tests',
+          mq_9: 'CJK & Emoji Aligned',
+          btn_reset: 'Reset Demo',
+          mode_auto: 'Auto-Demo',
+          mode_interactive: 'Interactive',
+          key_open: 'Open',
+          key_rename: 'Rename',
+          key_grad: 'Graduate',
+          key_mark: 'Mark',
+          key_clear: 'Clear',
+          install_kicker: '10-SECOND INSTALL',
+          install_title: 'Zero $PROFILE edits. Zero admin rights.',
+          install_desc: 'Installs cleanly into your user PowerShell Modules folder and precompiles runtime-specific C# engine DLLs automatically.',
+          step1_label: 'CLONE',
+          step1_title: 'Clone the repository',
+          step1_desc: 'Grab the lightweight source from GitHub — pure PowerShell + single-file C# engine.',
+          step2_label: 'INSTALL & PRECOMPILE',
+          step2_title: 'Run .\\install.ps1',
+          step2_desc: 'Auto-precompiles native DLLs for both PowerShell 5.1 & PowerShell 7+. Never touches $PROFILE or PATH.',
+          step3_label: 'LAUNCH',
+          step3_title: 'Run tri anywhere',
+          step3_desc: 'Open the fuzzy picker, spin up a dated experiment, or review a GitHub PR in one command.',
+          copy: 'Copy',
+          copied: 'Copied! ✓',
+          hardcore_title: 'Hardcore Mode',
+          hardcore_desc: 'When three letters is still too many — optional one-liner for your own $PROFILE (tri itself never edits it).',
+          bench_kicker: 'VERIFIED v1.2.0 BENCHMARKS',
+          bench_title: 'Built for raw Windows speed',
+          bench_desc: 'Real numbers measured on Windows with precompiled runtime DLLs installed via .\\install.ps1.',
+          b1_label: 'PS 5.1 Cold Start',
+          b1_sub: 'Precompiled netfx4 DLL (down from 203 ms)',
+          b2_label: 'PS 7.6 Cold Start',
+          b2_sub: 'Down from 838 ms — 4.5× faster cold load',
+          b3_label: '5,000 Real Dirs',
+          b3_sub: 'End-to-end LoadItems + DP Rank (3–4 ms pure Rank)',
+          b4_label: 'Tests Passing',
+          b4_sub: 'Verified on both Windows PS 5.1 & PS 7',
+          b5_label: 'Dependencies',
+          b5_sub: 'No Ruby, no WSL, no .NET SDK, no $PROFILE edits',
+          bar1_title: 'PowerShell 7.6 Cold Start (Lower is better)',
+          bar1_badge: '4.5× faster',
+          bar1_new: 'v1.2.0 Precompiled DLL',
+          bar1_old: 'Runtime Add-Type (Before)',
+          bar2_title: 'Windows PowerShell 5.1 Cold Start',
+          bar2_badge: '1.7× faster',
+          bar2_new: 'v1.2.0 Precompiled netfx4 DLL',
+          bar2_old: 'Runtime Add-Type (Before)',
+          feat_kicker: 'ENGINEERED FOR WINDOWS',
+          feat_title: 'Every edge case, handled natively',
+          feat_desc: 'No brittle shell-eval wrappers, no broken junctions, no garbled CJK columns — just crisp PowerShell craft.',
+          f1_title: 'Zero $PROFILE · No eval',
+          f1_desc: 'Auto-discovered natively via PSModulePath. Never mutates $PROFILE, PATH, or ExecutionPolicy, and never invokes Invoke-Expression on user input.',
+          f2_title: 'Precompiled C# Engine',
+          f2_desc: 'Runtime-tagged DLLs (netfx4 & netcore) hashed by SHA-256 deliver 117–184 ms cold starts and ~0 ms warm calls inside the same terminal session.',
+          f3_title: 'Optimal DP Fuzzy Match',
+          f3_desc: 'Non-greedy Dynamic Programming scores full names and date-stripped slugs, rewarding word boundaries, consecutive runs, and recency — with East Asian wide-char alignment.',
+          f4_title: 'Full Git Worktree Lifecycle',
+          f4_desc: 'Spin up detached worktrees with tri ., check out GitHub PR URLs directly, move/rename with git worktree repair, and auto-prune on delete.',
+          f5_title: 'Junction-Safe Delete & Cross-Volume Move',
+          f5_desc: 'Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.',
+          f6_title: 'Native PowerShell Object Pipeline',
+          f6_desc: 'tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets like New-TryProject and Remove-TryProject -WhatIf.',
+          foot_releases: 'Releases (v1.2.0)',
+          footer_credit_pre: 'Independent Windows/PowerShell implementation inspired by Tobias Lütke\'s ',
+          footer_credit_post: '.',
+          tui_click_hint: 'Click terminal to take control & type',
+          tui_interactive_hint: 'Interactive · Type to filter',
+          tui_reopen: 'Run tri again ↵',
+          shell_hint: 'Type "tri", "tri <query>", "tri new <name>", or "tri list" and press Enter',
+          empty_list: 'No experiment directories left. Type a name to create one, or click Reset Demo.'
+        },
+        zh: {
+          nav_demo: '在线体验',
+          nav_install: '极速安装',
+          nav_bench: '性能实测',
+          nav_features: '核心特性',
+          hero_pill: '⚡ 原生 Windows 与 PowerShell · 零外部依赖',
+          hero_tagline: '每一个灵感，毫秒开辟专属目录 —— 原生为 Windows 打造。',
+          hero_sub_pre: '为每次临时原型、GitHub PR 评审或实验草稿分配清晰的日期目录（',
+          hero_sub_post: '），并在毫秒内切回 —— 内置预编译 C# DP 模糊排序引擎，原生支持 PowerShell 5.1 与 7+。',
+          cta_demo: '立即在线体验 ↓',
+          cta_install: '10 秒快速安装 ↓',
+          demo_kicker: '浏览器实时终端模拟器',
+          demo_title_pre: '在这里直接上手玩 ',
+          demo_title_post: '',
+          demo_desc: '1:1 移植 TryWindowsV3.Engine.Rank 动态规划模糊算法 —— 点击终端即可接管自动演示并开始输入。',
+          mq_1: '零 $PROFILE 修改',
+          mq_2: '无需 Ruby',
+          mq_3: '无需 WSL',
+          mq_4: '5,000 目录 13ms 排序',
+          mq_5: '最优 DP 模糊搜索',
+          mq_6: 'Worktree 安全管理',
+          mq_7: '支持 PowerShell 5.1 & 7+',
+          mq_8: '43/43 自动化测试通过',
+          mq_9: '中文与 Emoji 对齐',
+          btn_reset: '重置演示',
+          mode_auto: '自动演示',
+          mode_interactive: '交互模式',
+          key_open: '进入',
+          key_rename: '重命名',
+          key_grad: '毕业移出',
+          key_mark: '多选标记',
+          key_clear: '清空',
+          install_kicker: '10 秒极速安装',
+          install_title: '不改 $PROFILE，无需管理员权限。',
+          install_desc: '自动安装至当前用户 PowerShell 模块目录，并为本机 PowerShell 5.1 与 7+ 各自预编译原生 C# 引擎 DLL。',
+          step1_label: '克隆仓库',
+          step1_title: '拉取项目源码',
+          step1_desc: '从 GitHub 克隆轻量级仓库 —— 纯 PowerShell 脚本与单文件 C# 引擎。',
+          step2_label: '安装并预编译',
+          step2_title: '运行 .\\install.ps1',
+          step2_desc: '自动为 PowerShell 5.1 和 7+ 预编译对应运行时 DLL，零侵入 $PROFILE 与 PATH。',
+          step3_label: '直接开用',
+          step3_title: '随处运行 tri',
+          step3_desc: '打开交互式模糊选择器、新建日期实验目录，或一条命令检出 GitHub PR。',
+          copy: '复制',
+          copied: '已复制 ✓',
+          hardcore_title: '极客速键模式',
+          hardcore_desc: '如果觉得敲三个字母还是太长 —— 可自行在 $PROFILE 中加一行别名（tri 本身绝不修改你的配置）。',
+          bench_kicker: 'v1.2.0 真实性能基准',
+          bench_title: '为原生 Windows 速度而生',
+          bench_desc: '以下数据均为 Windows 实机通过 .\\install.ps1 预编译 DLL 后的真实测得结果。',
+          b1_label: 'PS 5.1 冷启动',
+          b1_sub: '预编译 netfx4 DLL（较优化前 203 ms 大幅提速）',
+          b2_label: 'PS 7.6 冷启动',
+          b2_sub: '从 838 ms 降至 184 ms —— 冷启动快 4.5 倍',
+          b3_label: '5,000 个真实目录',
+          b3_sub: '端到端 LoadItems + DP 排序（纯 Rank 仅 3–4 ms）',
+          b4_label: '自动化测试通过',
+          b4_sub: '在 PowerShell 5.1 与 7 上双端全部验证通过',
+          b5_label: '外部运行时依赖',
+          b5_sub: '无需 Ruby、WSL、.NET SDK，零 $PROFILE 注入',
+          bar1_title: 'PowerShell 7.6 冷启动耗时（越短越快）',
+          bar1_badge: '快 4.5 倍',
+          bar1_new: 'v1.2.0 预编译 DLL',
+          bar1_old: '优化前运行时 Add-Type',
+          bar2_title: 'Windows PowerShell 5.1 冷启动耗时',
+          bar2_badge: '快 1.7 倍',
+          bar2_new: 'v1.2.0 预编译 netfx4 DLL',
+          bar2_old: '优化前运行时 Add-Type',
+          feat_kicker: '专为 WINDOWS 工程打磨',
+          feat_title: '每一个边界场景，原生兜底',
+          feat_desc: '没有脆弱的 Shell eval 拼接、没有误删符号链接目标的风险、没有中文宽字符错位。',
+          f1_title: '零 $PROFILE · 无 eval 注入',
+          f1_desc: '通过 PSModulePath 原生自动发现模块；绝不修改 $PROFILE、PATH 或 ExecutionPolicy，绝不对输入执行 Invoke-Expression。',
+          f2_title: '预编译 C# 原生引擎',
+          f2_desc: '按运行时与 SHA-256 哈希缓存 DLL（netfx4 & netcore），冷启动 117–184 ms，同终端后续调用 ~0 ms。',
+          f3_title: '非贪心 DP 最优模糊匹配',
+          f3_desc: '动态规划同时评估完整目录名与去日期后缀，结合词首、连续匹配与最近使用衰减，并精准支持中文/Emoji 宽度对齐。',
+          f4_title: '完整 Git Worktree 生命周期',
+          f4_desc: '支持 tri . 一键建 Worktree、直接检出 GitHub PR、重命名/毕业时自动修复 .git 链接、删除时自动 git worktree prune。',
+          f5_title: '嵌套 Junction 安全删除与跨卷迁移',
+          f5_desc: '迭代式自底向上清理，遇到符号链接/Junction 仅解链绝不误删目标；跨盘符迁移自动逐文件复制并支持失败回滚。',
+          f6_title: '原生 PowerShell 对象管道',
+          f6_desc: 'tri list 直接输出结构化 [pscustomobject]（Name、Path、LastUsed、Score），并导出 New-TryProject / Remove-TryProject -WhatIf 等规范函数。',
+          foot_releases: '发布版本 (v1.2.0)',
+          footer_credit_pre: '受 Tobias Lütke 的 ',
+          footer_credit_post: ' 启发的独立 Windows / PowerShell 原生实现。',
+          tui_click_hint: '点击终端接管并开始输入',
+          tui_interactive_hint: '交互中 · 输入关键词过滤',
+          tui_reopen: '再次运行 tri ↵',
+          shell_hint: '输入 "tri"、"tri <关键词>"、"tri new <名称>" 或 "tri list" 并按回车',
+          empty_list: '当前没有实验目录。输入名称即可创建，或点击“重置演示”。'
+        }
+      };
+
+      let currentLang = 'en';
+      try {
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        if (urlLang === 'en' || urlLang === 'zh') {
+          currentLang = urlLang;
+        } else {
+          const saved = localStorage.getItem('tri_landing_lang');
+          if (saved === 'en' || saved === 'zh') {
+            currentLang = saved;
+          }
+        }
+      } catch (_) {}
+
+      function t(key) {
+        return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang === 'zh' ? 'zh' : 'en';
+        document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+        try {
+          localStorage.setItem('tri_landing_lang', currentLang);
+        } catch (_) {}
+
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+
+        document.querySelectorAll('.lang-opt').forEach(function (opt) {
+          opt.classList.toggle('active', opt.getAttribute('data-lang') === currentLang);
+        });
+
+        updateModePill();
+        renderTerminal();
+      }
+
+      document.getElementById('langToggle').addEventListener('click', function () {
+        applyLanguage(currentLang === 'en' ? 'zh' : 'en');
+      });
+
+      /* =======================================================
+         2. FAITHFUL JS PORT OF TryWindowsV3.Engine.Rank (DP)
+         ======================================================= */
+      const TRANSITION_TABLE = (function () {
+        const table = new Array(32);
+        table[0] = 0;
+        table[1] = 4.5;
+        for (let d = 2; d < 32; d++) {
+          const gap = d - 1;
+          table[d] = (1.5 / Math.sqrt(d)) - (0.08 * Math.min(gap, 12));
+        }
+        return table;
+      })();
+
+      function transitionBonus(dist) {
+        if (dist < TRANSITION_TABLE.length) return TRANSITION_TABLE[dist];
+        return (1.5 / Math.sqrt(dist)) - (0.08 * 12);
+      }
+
+      function isLetterOrDigit(ch) {
+        if (!ch) return false;
+        const code = ch.charCodeAt(0);
+        if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+          return true;
+        }
+        if (code >= 0x4e00 && code <= 0x9fff) return true;
+        return /\p{L}|\p{N}/u.test(ch);
+      }
+
+      function hasDatePrefix(str) {
+        return /^\d{4}-\d{2}-\d{2}-/.test(str);
+      }
+
+      function normalizeName(name) {
+        const chars = [];
+        const map = [];
+        let inWs = false;
+        for (let i = 0; i < name.length; i++) {
+          const c = name[i];
+          if (/\s/.test(c)) {
+            if (!inWs) {
+              chars.push('-');
+              map.push(i);
+              inWs = true;
+            }
+          } else {
+            inWs = false;
+            chars.push(c.toLowerCase());
+            map.push(i);
+          }
+        }
+        return { chars: chars, map: map };
+      }
+
+      function equalsSlice(chars, offset, len, query) {
+        if (len !== query.length) return false;
+        for (let i = 0; i < len; i++) {
+          if (chars[offset + i] !== query[i]) return false;
+        }
+        return true;
+      }
+
+      function fuzzyMatch(chars, offset, len, query, origMap) {
+        const m = query.length;
+        if (m === 0 || m > len) return null;
+
+        const firstPos = new Array(m);
+        const lastPos = new Array(m);
+
+        let ti = 0;
+        for (let qi = 0; qi < m; qi++) {
+          const qc = query[qi];
+          while (ti < len && chars[offset + ti] !== qc) ti++;
+          if (ti >= len) return null;
+          firstPos[qi] = ti;
+          ti++;
+        }
+
+        ti = len - 1;
+        for (let qi = m - 1; qi >= 0; qi--) {
+          const qc = query[qi];
+          while (ti >= 0 && chars[offset + ti] !== qc) ti--;
+          lastPos[qi] = ti;
+          ti--;
+        }
+
+        const backPtr = new Int32Array(m * len);
+        let prevDp = new Float64Array(len);
+        let curDp = new Float64Array(len);
+        prevDp.fill(-Infinity);
+
+        let prevPos = [];
+        const q0 = query[0];
+        for (let i = firstPos[0]; i <= lastPos[0]; i++) {
+          if (chars[offset + i] === q0) {
+            let s = 1.0;
+            if (i === 0) s += 3.5;
+            else if (!isLetterOrDigit(chars[offset + i - 1])) s += 2.5;
+            s -= 0.015 * Math.min(i, 50);
+            prevDp[i] = s;
+            prevPos.push(i);
+            backPtr[i] = -1;
+          }
+        }
+
+        for (let qi = 1; qi < m; qi++) {
+          const qc = query[qi];
+          const fi = firstPos[qi];
+          const li = lastPos[qi];
+          const rowOffset = qi * len;
+          curDp.fill(-Infinity);
+          const curPos = [];
+
+          for (let i = fi; i <= li; i++) {
+            if (chars[offset + i] !== qc) continue;
+            let charBonus = 1.0;
+            if (!isLetterOrDigit(chars[offset + i - 1])) charBonus += 2.5;
+
+            let best = -Infinity;
+            let bestP = -1;
+            for (let k = 0; k < prevPos.length; k++) {
+              const p = prevPos[k];
+              if (p >= i) break;
+              const cand = prevDp[p] + transitionBonus(i - p);
+              if (cand > best) {
+                best = cand;
+                bestP = p;
+              }
+            }
+            curDp[i] = best + charBonus;
+            backPtr[rowOffset + i] = bestP;
+            curPos.push(i);
+          }
+
+          const tmp = prevDp;
+          prevDp = curDp;
+          curDp = tmp;
+          prevPos = curPos;
+        }
+
+        let bestFinal = -Infinity;
+        let bestEnd = -1;
+        for (let k = 0; k < prevPos.length; k++) {
+          const p = prevPos[k];
+          if (prevDp[p] > bestFinal) {
+            bestFinal = prevDp[p];
+            bestEnd = p;
+          }
+        }
+        if (bestEnd < 0) return null;
+
+        const indices = new Array(m);
+        let cur = bestEnd;
+        for (let qi = m - 1; qi >= 0; qi--) {
+          indices[qi] = origMap[offset + cur];
+          cur = backPtr[qi * len + cur];
+        }
+
+        const normalized = bestFinal / (1.0 + 0.015 * (len - m));
+        return {
+          score: Math.max(0.01, normalized),
+          matchedIndices: indices
+        };
+      }
+
+      function rankItems(items, query, nowMs) {
+        const normQuery = (query || '').trim().toLowerCase().replace(/\s+/g, '-');
+        const results = [];
+
+        if (normQuery.length === 0) {
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const ageHours = Math.max(0, (nowMs - item.lastUsedMs) / 3600000);
+            const recency = 4.0 / Math.sqrt(ageHours + 1.0);
+            results.push({ item: item, score: recency, matchedIndices: [] });
+          }
+        } else {
+          for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const norm = normalizeName(item.name);
+            const normLen = norm.chars.length;
+            if (normLen < normQuery.length) continue;
+
+            const labelOffset = hasDatePrefix(item.name) ? 11 : 0;
+            const labelLen = normLen - labelOffset;
+
+            const fullRes = fuzzyMatch(norm.chars, 0, normLen, normQuery, norm.map);
+            if (!fullRes) continue;
+
+            let bestScore = fullRes.score;
+            let bestIndices = fullRes.matchedIndices;
+
+            if (labelOffset > 0 && labelLen >= normQuery.length) {
+              const labelRes = fuzzyMatch(norm.chars, labelOffset, labelLen, normQuery, norm.map);
+              if (labelRes && labelRes.score >= bestScore) {
+                bestScore = labelRes.score;
+                bestIndices = labelRes.matchedIndices;
+              }
+            }
+
+            const ageHours = Math.max(0, (nowMs - item.lastUsedMs) / 3600000);
+            const recency = 4.0 / Math.sqrt(ageHours + 1.0);
+            let score = bestScore * 10.0 + recency;
+
+            const exact = equalsSlice(norm.chars, 0, normLen, normQuery) ||
+              (labelOffset > 0 && equalsSlice(norm.chars, labelOffset, labelLen, normQuery));
+            if (exact) score += 1000.0;
+
+            results.push({ item: item, score: score, matchedIndices: bestIndices });
+          }
+        }
+
+        results.sort(function (a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          if (b.item.lastUsedMs !== a.item.lastUsedMs) return b.item.lastUsedMs - a.item.lastUsedMs;
+          return a.item.name.localeCompare(b.item.name, undefined, { sensitivity: 'base' });
+        });
+
+        return results;
+      }
+
+      function formatScore(score) {
+        if (score >= 100) return String(Math.round(score));
+        return score.toFixed(1);
+      }
+
+      function formatAge(lastUsedMs, nowMs) {
+        const diffSec = Math.max(0, Math.floor((nowMs - lastUsedMs) / 1000));
+        if (diffSec < 60) return 'just now';
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return diffMin + 'm ago';
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return diffHr + 'h ago';
+        const diffDay = Math.floor(diffHr / 24);
+        return diffDay + 'd ago';
+      }
+
+      function sanitizeSlug(raw) {
+        return (raw || '')
+          .trim()
+          .replace(/\s+/g, '-')
+          .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+          .replace(/\.+$/g, '');
+      }
+
+      /* =======================================================
+         3. LIVE INTERACTIVE TRI TERMINAL STATE & RENDERER
+         ======================================================= */
+      const TRIES_ROOT = 'C:\\Users\\you\\src\\tries';
+      const GRAD_ROOT = 'D:\\projects';
+      const TODAY_PREFIX = '2026-12-01-';
+
+      function createInitialItems() {
+        const now = Date.now();
+        const M = 60 * 1000;
+        const H = 60 * M;
+        const D = 24 * H;
+        return [
+          { name: '2026-12-01-api-bench', lastUsedMs: now - 2 * M, worktree: false },
+          { name: '2026-11-28-api-网关性能基准', lastUsedMs: now - 3 * H, worktree: false },
+          { name: '2026-11-25-redis-stream-poc', lastUsedMs: now - 14 * H, worktree: false },
+          { name: '2026-11-19-rust-api-client', lastUsedMs: now - 1 * D, worktree: true },
+          { name: '2026-11-22-sqlite-fts5-lab', lastUsedMs: now - 2 * D, worktree: false },
+          { name: '2026-11-14-webgl-shader-lab', lastUsedMs: now - 5 * D, worktree: false },
+          { name: '2026-10-29-pwsh-dll-coldstart', lastUsedMs: now - 11 * D, worktree: false },
+          { name: '2026-10-14-auth-pipeline', lastUsedMs: now - 18 * D, worktree: false },
+          { name: '2026-09-20-grpc-tls-sandbox', lastUsedMs: now - 24 * D, worktree: true },
+          { name: '2026-09-02-cache-proxy-init', lastUsedMs: now - 29 * D, worktree: false }
+        ];
+      }
+
+      /* Safe inline line-buffer for query / rename / graduate / shell command */
+      function makeBuffer(initial) {
+        const text = initial || '';
+        const chars = Array.from(text);
+        return { chars: chars, cursor: chars.length };
+      }
+
+      function bufText(buf) {
+        return buf.chars.join('');
+      }
+
+      function bufSet(buf, str) {
+        buf.chars = Array.from(str || '');
+        buf.cursor = buf.chars.length;
+      }
+
+      function bufInsert(buf, str) {
+        const incoming = Array.from(str).filter(function (c) {
+          const code = c.charCodeAt(0);
+          return code >= 32 && code !== 127;
+        });
+        if (!incoming.length || buf.chars.length + incoming.length > 72) return;
+        buf.chars.splice.apply(buf.chars, [buf.cursor, 0].concat(incoming));
+        buf.cursor += incoming.length;
+      }
+
+      function bufBackspace(buf) {
+        if (buf.cursor <= 0) return;
+        buf.chars.splice(buf.cursor - 1, 1);
+        buf.cursor--;
+      }
+
+      function bufDelete(buf) {
+        if (buf.cursor >= buf.chars.length) return;
+        buf.chars.splice(buf.cursor, 1);
+      }
+
+      function bufDeleteWord(buf) {
+        if (buf.cursor <= 0) return;
+        let idx = buf.cursor;
+        while (idx > 0 && /\s/.test(buf.chars[idx - 1])) idx--;
+        while (idx > 0 && !/\s/.test(buf.chars[idx - 1])) idx--;
+        buf.chars.splice(idx, buf.cursor - idx);
+        buf.cursor = idx;
+      }
+
+      const state = {
+        items: createInitialItems(),
+        view: 'picker',           // 'picker' | 'shell'
+        mode: 'browse',           // 'browse' | 'rename' | 'graduate' | 'confirmDelete'
+        queryBuf: makeBuffer(''),
+        subBuf: makeBuffer(''),
+        shellBuf: makeBuffer(''),
+        selectedIndex: 0,
+        markedNames: new Set(),
+        actionTarget: null,
+        toast: null,              // { text, tone: 'ok' | 'warn' | 'danger' }
+        shellHistory: [],
+        cwd: 'C:\\Users\\you',
+        autoDemo: true,
+        demoTimer: null,
+        demoStep: 0
+      };
+
+      const wtWindow = document.getElementById('wtWindow');
+      const wtScreen = document.getElementById('wtScreen');
+      const wtContent = document.getElementById('wtContent');
+      const wtInput = document.getElementById('wtInput');
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const modePillLabel = document.getElementById('modePillLabel');
+      const resetDemoBtn = document.getElementById('resetDemoBtn');
+
+      function updateModePill() {
+        modeToggleBtn.classList.toggle('interactive', !state.autoDemo);
+        modePillLabel.textContent = state.autoDemo ? t('mode_auto') : t('mode_interactive');
+      }
+
+      function getRankedView() {
+        const now = Date.now();
+        const q = bufText(state.queryBuf);
+        const matches = rankItems(state.items, q, now);
+        const cleanSlug = sanitizeSlug(q);
+        const showCreate = cleanSlug.length > 0 && !state.items.some(function (it) {
+          const slug = hasDatePrefix(it.name) ? it.name.slice(11) : it.name;
+          return it.name.toLowerCase() === cleanSlug.toLowerCase() ||
+            slug.toLowerCase() === cleanSlug.toLowerCase() ||
+            it.name.toLowerCase() === (TODAY_PREFIX + cleanSlug).toLowerCase();
+        });
+        const createName = showCreate ? (hasDatePrefix(cleanSlug) ? cleanSlug : TODAY_PREFIX + cleanSlug) : null;
+        const totalRows = matches.length + (showCreate ? 1 : 0);
+        if (state.selectedIndex >= totalRows) state.selectedIndex = Math.max(0, totalRows - 1);
+        if (state.selectedIndex < 0) state.selectedIndex = 0;
+        return { now: now, query: q, matches: matches, showCreate: showCreate, createName: createName, totalRows: totalRows };
+      }
+
+      function setToast(text, tone) {
+        state.toast = text ? { text: text, tone: tone || 'ok' } : null;
+      }
+
+      /* Pure DOM builders — ZERO innerHTML anywhere in terminal renderer */
+      function el(tag, className, textContent) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (textContent !== undefined && textContent !== null) {
+          node.appendChild(document.createTextNode(String(textContent)));
+        }
+        return node;
+      }
+
+      function renderCursorBuffer(buf) {
+        const wrap = el('span', 'tui-input-span');
+        const before = buf.chars.slice(0, buf.cursor).join('');
+        const at = buf.cursor < buf.chars.length ? buf.chars[buf.cursor] : ' ';
+        const after = buf.cursor < buf.chars.length ? buf.chars.slice(buf.cursor + 1).join('') : '';
+        if (before) wrap.appendChild(document.createTextNode(before));
+        wrap.appendChild(el('span', 'tui-cursor', at));
+        if (after) wrap.appendChild(document.createTextNode(after));
+        return wrap;
+      }
+
+      function renderHighlightedName(name, matchedIndices) {
+        const wrap = el('span', 'tui-row-name');
+        const matchSet = new Set(matchedIndices || []);
+        const dateLen = hasDatePrefix(name) ? 11 : 0;
+        const cps = Array.from(name);
+        let utf16Offset = 0;
+
+        for (let i = 0; i < cps.length; i++) {
+          const cp = cps[i];
+          let isMatched = false;
+          for (let k = 0; k < cp.length; k++) {
+            if (matchSet.has(utf16Offset + k)) {
+              isMatched = true;
+              break;
+            }
+          }
+          if (isMatched) {
+            wrap.appendChild(el('span', 'tui-match-char', cp));
+          } else if (utf16Offset < dateLen) {
+            wrap.appendChild(el('span', 'tui-date-prefix', cp));
+          } else {
+            wrap.appendChild(document.createTextNode(cp));
+          }
+          utf16Offset += cp.length;
+        }
+        return wrap;
+      }
+
+      function renderTerminal() {
+        wtContent.textContent = '';
+
+        if (state.view === 'shell') {
+          const shellBox = el('div', 'shell-view');
+          for (let i = 0; i < state.shellHistory.length; i++) {
+            const entry = state.shellHistory[i];
+            const line = el('div', 'shell-line');
+            if (entry.type === 'cmd') {
+              line.appendChild(el('span', 'shell-ps-path', 'PS ' + entry.cwd + '> '));
+              line.appendChild(document.createTextNode(entry.text));
+            } else if (entry.type === 'ok') {
+              line.appendChild(el('span', 'shell-ok', entry.text));
+            } else {
+              line.appendChild(el('span', 'shell-dim', entry.text));
+            }
+            shellBox.appendChild(line);
+          }
+
+          const cmdRow = el('div', 'shell-cmd-row');
+          cmdRow.appendChild(el('span', 'shell-ps-path', 'PS ' + state.cwd + '> '));
+          cmdRow.appendChild(renderCursorBuffer(state.shellBuf));
+          shellBox.appendChild(cmdRow);
+
+          const reopenBar = el('div', 'shell-reopen-bar');
+          reopenBar.appendChild(el('span', 'shell-dim', t('shell_hint')));
+          const btn = el('button', 'shell-reopen-btn', t('tui_reopen'));
+          btn.type = 'button';
+          btn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            takeControl();
+            openPicker('');
+            focusTerminal();
+          });
+          reopenBar.appendChild(btn);
+          shellBox.appendChild(reopenBar);
+
+          wtContent.appendChild(shellBox);
+          return;
+        }
+
+        const view = getRankedView();
+        const hasQuery = view.query.trim().length > 0;
+
+        /* Header */
+        const header = el('div', 'tui-header');
+        header.appendChild(el('span', null, '  tri  /  WINDOWS'));
+        header.appendChild(el('span', 'tui-hint-chip', state.autoDemo ? t('tui_click_hint') : t('tui_interactive_hint')));
+        wtContent.appendChild(header);
+
+        wtContent.appendChild(el('div', 'tui-root', '  ' + TRIES_ROOT));
+
+        /* Prompt / Sub-prompt line */
+        const queryLine = el('div', 'tui-query-line');
+        if (state.mode === 'rename' && state.actionTarget) {
+          queryLine.appendChild(el('span', 'tui-prompt-rename', '  Rename: '));
+          queryLine.appendChild(renderCursorBuffer(state.subBuf));
+          const previewName = computeRenameName(state.actionTarget.name, bufText(state.subBuf));
+          queryLine.appendChild(el('span', 'tui-sub-preview', ' -> ' + previewName));
+        } else if (state.mode === 'graduate' && state.actionTarget) {
+          queryLine.appendChild(el('span', 'tui-prompt-grad', '  Graduate: '));
+          queryLine.appendChild(renderCursorBuffer(state.subBuf));
+          const slug = sanitizeSlug(bufText(state.subBuf)) || stripDatePrefix(state.actionTarget.name);
+          queryLine.appendChild(el('span', 'tui-sub-preview', ' -> ' + GRAD_ROOT + '\\' + slug));
+        } else if (state.mode === 'confirmDelete') {
+          const count = state.markedNames.size;
+          queryLine.appendChild(el('span', 'tui-prompt-del', '  Delete ' + count + ' marked ' + (count === 1 ? 'directory' : 'directories') + '? Press [y] to confirm, [Esc] to cancel'));
+        } else {
+          queryLine.appendChild(el('span', 'tui-prompt-arrow', '  > '));
+          queryLine.appendChild(renderCursorBuffer(state.queryBuf));
+        }
+        wtContent.appendChild(queryLine);
+
+        /* List of ranked matches + optional Create row */
+        const listEl = el('div', 'tui-list');
+        const maxVisible = 7;
+        const startIdx = Math.max(0, Math.min(state.selectedIndex - maxVisible + 2, Math.max(0, view.totalRows - maxVisible)));
+        const visibleMatches = view.matches.slice(startIdx, startIdx + maxVisible);
+
+        if (view.matches.length === 0 && !view.showCreate) {
+          listEl.appendChild(el('div', 'tui-empty', t('empty_list')));
+        }
+
+        for (let i = 0; i < visibleMatches.length; i++) {
+          const absIdx = startIdx + i;
+          const m = visibleMatches[i];
+          const isSel = absIdx === state.selectedIndex;
+          const isMarked = state.markedNames.has(m.item.name);
+
+          const row = el('div', 'tui-row' + (isSel ? ' is-selected' : ''));
+          row.addEventListener('click', function () {
+            takeControl();
+            if (state.mode !== 'browse') return;
+            if (state.selectedIndex === absIdx) {
+              activateSelection();
+            } else {
+              state.selectedIndex = absIdx;
+              renderTerminal();
+            }
+          });
+
+          const left = el('span', 'tui-row-left');
+          left.appendChild(el('span', 'tui-row-pointer', isSel ? '> ' : '  '));
+          if (isMarked) {
+            left.appendChild(el('span', 'tui-mark-tag', '[x]'));
+          }
+          left.appendChild(renderHighlightedName(m.item.name, m.matchedIndices));
+          row.appendChild(left);
+
+          const meta = el('span', 'tui-row-meta');
+          if (m.item.worktree) {
+            meta.appendChild(el('span', 'tui-wt-badge', 'worktree'));
+          }
+          const ageStr = formatAge(m.item.lastUsedMs, view.now);
+          meta.appendChild(document.createTextNode(hasQuery ? (formatScore(m.score) + '  ' + ageStr) : ageStr));
+          row.appendChild(meta);
+
+          listEl.appendChild(row);
+        }
+
+        if (view.showCreate) {
+          const createIdx = view.matches.length;
+          if (createIdx >= startIdx && createIdx < startIdx + maxVisible) {
+            const isSel = state.selectedIndex === createIdx;
+            const cRow = el('div', 'tui-row tui-row-create' + (isSel ? ' is-selected' : ''));
+            cRow.addEventListener('click', function () {
+              takeControl();
+              if (state.mode !== 'browse') return;
+              state.selectedIndex = createIdx;
+              activateSelection();
+            });
+            const left = el('span', 'tui-row-left');
+            left.appendChild(el('span', 'tui-row-pointer', isSel ? '> ' : '  '));
+            left.appendChild(el('span', 'tui-row-name', '+ Create ' + view.createName));
+            cRow.appendChild(left);
+            cRow.appendChild(el('span', 'tui-row-meta', 'new dir'));
+            listEl.appendChild(cRow);
+          }
+        }
+
+        wtContent.appendChild(listEl);
+
+        /* Footer */
+        const footer = el('div', 'tui-footer');
+        const statusLine = el('div', 'tui-status-line');
+
+        let statusText = view.matches.length + (view.matches.length === 1 ? ' match' : ' matches');
+        if (state.mode === 'confirmDelete') {
+          statusText = 'Confirm batch delete   |   y confirm · n/Esc cancel';
+        } else if (state.mode === 'rename') {
+          statusText = 'Rename mode   |   Enter apply · Esc cancel';
+        } else if (state.mode === 'graduate') {
+          statusText = 'Graduate mode   |   Enter move to ' + GRAD_ROOT + ' · Esc cancel';
+        } else if (state.markedNames.size > 0) {
+          statusText += '   |   ' + state.markedNames.size + ' marked for delete (Enter to confirm)';
+        } else {
+          statusText += '   |   type to filter';
+        }
+
+        statusLine.appendChild(el('span', null, '  ' + statusText));
+        if (state.toast) {
+          const toneClass = state.toast.tone === 'warn' ? ' warn' : (state.toast.tone === 'danger' ? ' danger' : '');
+          statusLine.appendChild(el('span', 'tui-toast' + toneClass, state.toast.text));
+        }
+        footer.appendChild(statusLine);
+
+        footer.appendChild(el('div', 'tui-legend', '  Up/Down/C-j/C-k select  Enter open  C-r rename  C-g graduate  C-d mark-del  Esc cancel'));
+        wtContent.appendChild(footer);
+      }
+
+      /* =======================================================
+         4. TRI INTERACTIVE ACTIONS
+         ======================================================= */
+      function stripDatePrefix(name) {
+        return hasDatePrefix(name) ? name.slice(11) : name;
+      }
+
+      function computeRenameName(oldName, rawInput) {
+        const clean = sanitizeSlug(rawInput);
+        if (!clean) return oldName;
+        if (hasDatePrefix(clean)) return clean;
+        if (hasDatePrefix(oldName)) return oldName.slice(0, 11) + clean;
+        return clean;
+      }
+
+      function openPicker(initialQuery) {
+        state.view = 'picker';
+        state.mode = 'browse';
+        state.actionTarget = null;
+        state.markedNames.clear();
+        bufSet(state.queryBuf, initialQuery || '');
+        state.selectedIndex = 0;
+        renderTerminal();
+      }
+
+      function enterDirectory(item, created) {
+        item.lastUsedMs = Date.now();
+        const fullPath = TRIES_ROOT + '\\' + item.name;
+        const prevCwd = state.cwd;
+        state.cwd = fullPath;
+        state.view = 'shell';
+        state.mode = 'browse';
+        bufSet(state.shellBuf, '');
+        state.shellHistory = [
+          { type: 'cmd', cwd: prevCwd, text: bufText(state.queryBuf) ? 'tri ' + bufText(state.queryBuf) : 'tri' },
+          { type: 'ok', text: (created ? 'Created & entered ' : 'Entered ') + fullPath }
+        ];
+        renderTerminal();
+      }
+
+      function activateSelection() {
+        const view = getRankedView();
+        if (state.markedNames.size > 0 && state.mode === 'browse') {
+          state.mode = 'confirmDelete';
+          setToast(null);
+          renderTerminal();
+          return;
+        }
+        if (state.selectedIndex < view.matches.length) {
+          enterDirectory(view.matches[state.selectedIndex].item, false);
+        } else if (view.showCreate && view.createName) {
+          const newItem = { name: view.createName, lastUsedMs: Date.now(), worktree: false };
+          state.items.unshift(newItem);
+          enterDirectory(newItem, true);
+        }
+      }
+
+      function startRename() {
+        if (state.markedNames.size > 0) return;
+        const view = getRankedView();
+        if (state.selectedIndex >= view.matches.length) return;
+        const target = view.matches[state.selectedIndex].item;
+        state.mode = 'rename';
+        state.actionTarget = target;
+        bufSet(state.subBuf, stripDatePrefix(target.name));
+        setToast(null);
+        renderTerminal();
+      }
+
+      function commitRename() {
+        if (!state.actionTarget) return;
+        const oldName = state.actionTarget.name;
+        const cleanInput = sanitizeSlug(bufText(state.subBuf));
+        if (!cleanInput) {
+          setToast('Name cannot be empty', 'warn');
+          renderTerminal();
+          return;
+        }
+        const newName = computeRenameName(oldName, cleanInput);
+        if (newName === oldName) {
+          state.mode = 'browse';
+          state.actionTarget = null;
+          setToast('Name unchanged', 'warn');
+          renderTerminal();
+          return;
+        }
+        if (newName.toLowerCase() !== oldName.toLowerCase() && state.items.some(function (it) { return it.name.toLowerCase() === newName.toLowerCase(); })) {
+          setToast('Already exists: ' + newName, 'warn');
+          renderTerminal();
+          return;
+        }
+        state.actionTarget.name = newName;
+        state.actionTarget.lastUsedMs = Date.now();
+        if (state.markedNames.has(oldName)) {
+          state.markedNames.delete(oldName);
+          state.markedNames.add(newName);
+        }
+        state.mode = 'browse';
+        state.actionTarget = null;
+        setToast('Renamed -> ' + newName, 'ok');
+        renderTerminal();
+      }
+
+      function startGraduate() {
+        if (state.markedNames.size > 0) return;
+        const view = getRankedView();
+        if (state.selectedIndex >= view.matches.length) return;
+        const target = view.matches[state.selectedIndex].item;
+        state.mode = 'graduate';
+        state.actionTarget = target;
+        bufSet(state.subBuf, stripDatePrefix(target.name));
+        setToast(null);
+        renderTerminal();
+      }
+
+      function commitGraduate() {
+        if (!state.actionTarget) return;
+        const slug = sanitizeSlug(bufText(state.subBuf)) || stripDatePrefix(state.actionTarget.name);
+        const dest = GRAD_ROOT + '\\' + slug;
+        const removedName = state.actionTarget.name;
+        state.items = state.items.filter(function (it) { return it.name !== removedName; });
+        state.markedNames.delete(removedName);
+        state.mode = 'browse';
+        state.actionTarget = null;
+        setToast('Graduated -> ' + dest, 'ok');
+        renderTerminal();
+      }
+
+      function toggleMark() {
+        const view = getRankedView();
+        if (state.selectedIndex >= view.matches.length) return;
+        const item = view.matches[state.selectedIndex].item;
+        if (state.markedNames.has(item.name)) {
+          state.markedNames.delete(item.name);
+        } else {
+          state.markedNames.add(item.name);
+          if (state.selectedIndex + 1 < view.matches.length) {
+            state.selectedIndex++;
+          }
+        }
+        setToast(null);
+        renderTerminal();
+      }
+
+      function commitDelete() {
+        const count = state.markedNames.size;
+        let prunedWorktrees = 0;
+        state.items = state.items.filter(function (it) {
+          if (state.markedNames.has(it.name)) {
+            if (it.worktree) prunedWorktrees++;
+            return false;
+          }
+          return true;
+        });
+        state.markedNames.clear();
+        state.mode = 'browse';
+        const pruneSuffix = prunedWorktrees > 0 ? ' (pruned ' + prunedWorktrees + ' worktree)' : '';
+        setToast('Deleted ' + count + ' ' + (count === 1 ? 'dir' : 'dirs') + pruneSuffix, 'danger');
+        renderTerminal();
+      }
+
+      function executeShellCommand() {
+        const raw = bufText(state.shellBuf).trim();
+        const cwd = state.cwd;
+        bufSet(state.shellBuf, '');
+        if (!raw) {
+          renderTerminal();
+          return;
+        }
+        state.shellHistory.push({ type: 'cmd', cwd: cwd, text: raw });
+
+        const parts = raw.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+
+        if (cmd === 'tri' || cmd === 't') {
+          const sub = (parts[1] || '').toLowerCase();
+          if (sub === 'new' && parts.length >= 3) {
+            const slug = sanitizeSlug(parts.slice(2).join('-'));
+            if (slug) {
+              const name = hasDatePrefix(slug) ? slug : TODAY_PREFIX + slug;
+              const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
+              if (existing) {
+                existing.lastUsedMs = Date.now();
+                state.cwd = TRIES_ROOT + '\\' + existing.name;
+                state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+              } else {
+                const newItem = { name: name, lastUsedMs: Date.now(), worktree: false };
+                state.items.unshift(newItem);
+                state.cwd = TRIES_ROOT + '\\' + name;
+                state.shellHistory.push({ type: 'ok', text: 'Created & entered ' + state.cwd });
+              }
+            }
+          } else if (sub === 'list') {
+            const q = parts.slice(2).join(' ');
+            const ranked = rankItems(state.items, q, Date.now()).slice(0, 5);
+            ranked.forEach(function (m) {
+              state.shellHistory.push({ type: 'dim', text: m.item.name.padEnd(32) + ' Score: ' + formatScore(m.score) });
+            });
+          } else if (sub === 'version' || sub === '--version') {
+            state.shellHistory.push({ type: 'ok', text: 'tri 1.2.0 (Browser Simulator)' });
+          } else if (sub === 'help' || sub === '--help' || sub === '-h') {
+            state.shellHistory.push({ type: 'dim', text: 'Commands: tri [query] | tri new <name> | tri list [query] | clear' });
+          } else {
+            openPicker(parts.slice(1).join(' '));
+            return;
+          }
+        } else if (cmd === 'clear' || cmd === 'cls') {
+          state.shellHistory = [];
+        } else {
+          state.shellHistory.push({ type: 'dim', text: 'Tip: run "tri" to reopen the fuzzy picker, or "tri new <name>".' });
+        }
+        if (state.shellHistory.length > 8) {
+          state.shellHistory.splice(0, state.shellHistory.length - 8);
+        }
+        renderTerminal();
+      }
+
+      /* =======================================================
+         5. KEYBOARD, IME & POINTER INPUT HANDLERS
+         ======================================================= */
+      let isComposing = false;
+
+      function takeControl() {
+        if (state.autoDemo) {
+          stopAutoDemo();
+        }
+      }
+
+      function focusTerminal() {
+        wtInput.focus({ preventScroll: true });
+      }
+
+      function commitInputText(val) {
+        if (!val) return;
+        takeControl();
+        if (state.view === 'shell') {
+          bufInsert(state.shellBuf, val);
+        } else if (state.mode === 'confirmDelete') {
+          if (val.trim().toLowerCase() === 'y') {
+            commitDelete();
+            return;
+          }
+          state.mode = 'browse';
+        } else if (state.mode === 'rename' || state.mode === 'graduate') {
+          bufInsert(state.subBuf, val);
+        } else if (state.mode === 'browse') {
+          bufInsert(state.queryBuf, val);
+          state.selectedIndex = 0;
+          setToast(null);
+        }
+        renderTerminal();
+      }
+
+      function isModifierOrFunctionKey(key) {
+        return key === 'Shift' || key === 'Control' || key === 'Alt' || key === 'Meta' ||
+          key === 'CapsLock' || key === 'NumLock' || key === 'ScrollLock' ||
+          /^F\d{1,2}$/.test(key);
+      }
+
+      function handleKeyEvent(e) {
+        if (e.isComposing || e.keyCode === 229) return;
+        const key = e.key;
+        const isAltGr = e.ctrlKey && e.altKey && key.length === 1;
+        const ctrl = e.ctrlKey && !e.altKey;
+
+        if (e.metaKey || (e.altKey && !isAltGr)) return;
+        if (key === 'Tab' || isModifierOrFunctionKey(key)) return;
+
+        const lower = key.toLowerCase();
+
+        /* Confirm Delete Mode — never hijack unrelated browser shortcuts */
+        if (state.view === 'picker' && state.mode === 'confirmDelete') {
+          if (key === 'Escape' || (ctrl && lower === 'c')) {
+            e.preventDefault();
+            takeControl();
+            state.mode = 'browse';
+            renderTerminal();
+          } else if (!ctrl && key.length === 1) {
+            e.preventDefault();
+            takeControl();
+            if (lower === 'y') {
+              commitDelete();
+            } else {
+              state.mode = 'browse';
+              renderTerminal();
+            }
+          }
+          return;
+        }
+
+        if (state.view === 'shell') {
+          if (key === 'Enter') {
+            e.preventDefault();
+            takeControl();
+            executeShellCommand();
+          } else if (key === 'Backspace') {
+            e.preventDefault();
+            takeControl();
+            bufBackspace(state.shellBuf);
+            renderTerminal();
+          } else if (key === 'Delete') {
+            e.preventDefault();
+            takeControl();
+            bufDelete(state.shellBuf);
+            renderTerminal();
+          } else if (key === 'ArrowLeft') {
+            e.preventDefault();
+            takeControl();
+            if (state.shellBuf.cursor > 0) state.shellBuf.cursor--;
+            renderTerminal();
+          } else if (key === 'ArrowRight') {
+            e.preventDefault();
+            takeControl();
+            if (state.shellBuf.cursor < state.shellBuf.chars.length) state.shellBuf.cursor++;
+            renderTerminal();
+          } else if (key === 'Home' || (ctrl && lower === 'a')) {
+            e.preventDefault();
+            takeControl();
+            state.shellBuf.cursor = 0;
+            renderTerminal();
+          } else if (key === 'End' || (ctrl && lower === 'e')) {
+            e.preventDefault();
+            takeControl();
+            state.shellBuf.cursor = state.shellBuf.chars.length;
+            renderTerminal();
+          } else if (ctrl && lower === 'u') {
+            e.preventDefault();
+            takeControl();
+            bufSet(state.shellBuf, '');
+            renderTerminal();
+          } else if (ctrl && lower === 'w') {
+            e.preventDefault();
+            takeControl();
+            bufDeleteWord(state.shellBuf);
+            renderTerminal();
+          }
+          return;
+        }
+
+        /* Inline Rename / Graduate Modes */
+        if (state.mode === 'rename' || state.mode === 'graduate') {
+          if (key === 'Escape' || (ctrl && lower === 'c')) {
+            e.preventDefault();
+            takeControl();
+            state.mode = 'browse';
+            state.actionTarget = null;
+            renderTerminal();
+          } else if (key === 'Enter') {
+            e.preventDefault();
+            takeControl();
+            if (state.mode === 'rename') commitRename();
+            else commitGraduate();
+          } else if (key === 'Backspace') {
+            e.preventDefault();
+            takeControl();
+            bufBackspace(state.subBuf);
+            renderTerminal();
+          } else if (key === 'Delete') {
+            e.preventDefault();
+            takeControl();
+            bufDelete(state.subBuf);
+            renderTerminal();
+          } else if (key === 'ArrowLeft') {
+            e.preventDefault();
+            takeControl();
+            if (state.subBuf.cursor > 0) state.subBuf.cursor--;
+            renderTerminal();
+          } else if (key === 'ArrowRight') {
+            e.preventDefault();
+            takeControl();
+            if (state.subBuf.cursor < state.subBuf.chars.length) state.subBuf.cursor++;
+            renderTerminal();
+          } else if (key === 'Home' || (ctrl && lower === 'a')) {
+            e.preventDefault();
+            takeControl();
+            state.subBuf.cursor = 0;
+            renderTerminal();
+          } else if (key === 'End' || (ctrl && lower === 'e')) {
+            e.preventDefault();
+            takeControl();
+            state.subBuf.cursor = state.subBuf.chars.length;
+            renderTerminal();
+          } else if (ctrl && lower === 'u') {
+            e.preventDefault();
+            takeControl();
+            bufSet(state.subBuf, '');
+            renderTerminal();
+          } else if (ctrl && lower === 'w') {
+            e.preventDefault();
+            takeControl();
+            bufDeleteWord(state.subBuf);
+            renderTerminal();
+          }
+          return;
+        }
+
+        /* Browse Mode */
+        const view = getRankedView();
+
+        if (key === 'ArrowDown' || (ctrl && (lower === 'j' || lower === 'n'))) {
+          e.preventDefault();
+          takeControl();
+          if (view.totalRows > 0) {
+            state.selectedIndex = (state.selectedIndex + 1) % view.totalRows;
+            renderTerminal();
+          }
+        } else if (key === 'ArrowUp' || (ctrl && (lower === 'k' || lower === 'p'))) {
+          e.preventDefault();
+          takeControl();
+          if (view.totalRows > 0) {
+            state.selectedIndex = (state.selectedIndex - 1 + view.totalRows) % view.totalRows;
+            renderTerminal();
+          }
+        } else if (key === 'Enter') {
+          e.preventDefault();
+          takeControl();
+          activateSelection();
+        } else if (ctrl && lower === 'r') {
+          e.preventDefault();
+          takeControl();
+          startRename();
+        } else if (ctrl && lower === 'g') {
+          e.preventDefault();
+          takeControl();
+          startGraduate();
+        } else if (ctrl && lower === 'd') {
+          e.preventDefault();
+          takeControl();
+          toggleMark();
+        } else if (key === 'Escape') {
+          e.preventDefault();
+          takeControl();
+          if (state.markedNames.size > 0) {
+            state.markedNames.clear();
+            setToast('Cleared delete marks', 'warn');
+            renderTerminal();
+          } else if (bufText(state.queryBuf).length > 0) {
+            bufSet(state.queryBuf, '');
+            state.selectedIndex = 0;
+            renderTerminal();
+          }
+        } else if (key === 'Backspace') {
+          e.preventDefault();
+          takeControl();
+          bufBackspace(state.queryBuf);
+          state.selectedIndex = 0;
+          setToast(null);
+          renderTerminal();
+        } else if (key === 'Delete') {
+          e.preventDefault();
+          takeControl();
+          bufDelete(state.queryBuf);
+          state.selectedIndex = 0;
+          renderTerminal();
+        } else if (key === 'ArrowLeft') {
+          e.preventDefault();
+          takeControl();
+          if (state.queryBuf.cursor > 0) state.queryBuf.cursor--;
+          renderTerminal();
+        } else if (key === 'ArrowRight') {
+          e.preventDefault();
+          takeControl();
+          if (state.queryBuf.cursor < state.queryBuf.chars.length) state.queryBuf.cursor++;
+          renderTerminal();
+        } else if (key === 'Home' || (ctrl && lower === 'a')) {
+          e.preventDefault();
+          takeControl();
+          state.queryBuf.cursor = 0;
+          renderTerminal();
+        } else if (key === 'End' || (ctrl && lower === 'e')) {
+          e.preventDefault();
+          takeControl();
+          state.queryBuf.cursor = state.queryBuf.chars.length;
+          renderTerminal();
+        } else if (ctrl && lower === 'u') {
+          e.preventDefault();
+          takeControl();
+          bufSet(state.queryBuf, '');
+          state.selectedIndex = 0;
+          renderTerminal();
+        } else if (ctrl && lower === 'w') {
+          e.preventDefault();
+          takeControl();
+          bufDeleteWord(state.queryBuf);
+          state.selectedIndex = 0;
+          renderTerminal();
+        }
+      }
+
+      wtInput.addEventListener('keydown', handleKeyEvent);
+
+      wtInput.addEventListener('compositionstart', function () {
+        isComposing = true;
+      });
+
+      wtInput.addEventListener('compositionend', function () {
+        isComposing = false;
+        const val = wtInput.value;
+        wtInput.value = '';
+        commitInputText(val);
+      });
+
+      wtInput.addEventListener('input', function () {
+        if (isComposing) return;
+        const val = wtInput.value;
+        wtInput.value = '';
+        commitInputText(val);
+      });
+
+      wtScreen.addEventListener('focusin', function () {
+        wtWindow.classList.add('is-focused');
+      });
+
+      wtScreen.addEventListener('focusout', function (e) {
+        if (!wtScreen.contains(e.relatedTarget)) {
+          wtWindow.classList.remove('is-focused');
+        }
+      });
+
+      wtScreen.addEventListener('click', function () {
+        takeControl();
+        focusTerminal();
+      });
+
+      /* Clickable Keycap Buttons & Filter Chips */
+      document.querySelectorAll('.keycap-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          takeControl();
+          const action = btn.getAttribute('data-action');
+          if (state.view === 'shell') {
+            openPicker('');
+            focusTerminal();
+            return;
+          }
+          const view = getRankedView();
+          if (action === 'up') {
+            if (state.mode === 'browse' && view.totalRows > 0) {
+              state.selectedIndex = (state.selectedIndex - 1 + view.totalRows) % view.totalRows;
+              renderTerminal();
+            }
+          } else if (action === 'down') {
+            if (state.mode === 'browse' && view.totalRows > 0) {
+              state.selectedIndex = (state.selectedIndex + 1) % view.totalRows;
+              renderTerminal();
+            }
+          } else if (action === 'enter') {
+            if (state.mode === 'confirmDelete') commitDelete();
+            else if (state.mode === 'rename') commitRename();
+            else if (state.mode === 'graduate') commitGraduate();
+            else activateSelection();
+          } else if (action === 'rename') {
+            if (state.mode === 'browse') startRename();
+          } else if (action === 'graduate') {
+            if (state.mode === 'browse') startGraduate();
+          } else if (action === 'mark') {
+            if (state.mode === 'browse') toggleMark();
+          } else if (action === 'clear') {
+            if (state.mode === 'browse') {
+              bufSet(state.queryBuf, '');
+              state.selectedIndex = 0;
+              renderTerminal();
+            } else if (state.mode === 'rename' || state.mode === 'graduate') {
+              bufSet(state.subBuf, '');
+              renderTerminal();
+            }
+          } else if (action === 'esc') {
+            if (state.mode !== 'browse') {
+              state.mode = 'browse';
+              state.actionTarget = null;
+            } else if (state.markedNames.size > 0) {
+              state.markedNames.clear();
+            } else {
+              bufSet(state.queryBuf, '');
+              state.selectedIndex = 0;
+            }
+            renderTerminal();
+          }
+          focusTerminal();
+        });
+      });
+
+      document.querySelectorAll('.sample-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          takeControl();
+          const sample = chip.getAttribute('data-sample') || '';
+          openPicker(sample);
+          focusTerminal();
+        });
+      });
+
+      /* =======================================================
+         6. MESMERIZING AUTO-DEMO CHOREOGRAPHY
+         ======================================================= */
+      function resetDemoVisualState() {
+        state.items = createInitialItems();
+        state.cwd = 'C:\\Users\\you';
+        state.mode = 'browse';
+        state.actionTarget = null;
+        state.markedNames.clear();
+        state.toast = null;
+      }
+
+      const DEMO_SCRIPT = [
+        { delay: 400, run: function () { resetDemoVisualState(); state.view = 'shell'; state.shellHistory = []; bufSet(state.shellBuf, ''); renderTerminal(); } },
+        { delay: 450, run: function () { bufInsert(state.shellBuf, 't'); renderTerminal(); } },
+        { delay: 110, run: function () { bufInsert(state.shellBuf, 'r'); renderTerminal(); } },
+        { delay: 110, run: function () { bufInsert(state.shellBuf, 'i'); renderTerminal(); } },
+        { delay: 420, run: function () { openPicker(''); } },
+        { delay: 800, run: function () { bufInsert(state.queryBuf, 'a'); state.selectedIndex = 0; renderTerminal(); } },
+        { delay: 220, run: function () { bufInsert(state.queryBuf, 'p'); state.selectedIndex = 0; renderTerminal(); } },
+        { delay: 220, run: function () { bufInsert(state.queryBuf, 'i'); state.selectedIndex = 0; renderTerminal(); } },
+        { delay: 1200, run: function () { state.selectedIndex = 1; renderTerminal(); } },
+        { delay: 850, run: function () { state.selectedIndex = 2; renderTerminal(); } },
+        { delay: 950, run: function () { startGraduate(); } },
+        { delay: 1500, run: function () { state.mode = 'browse'; state.actionTarget = null; renderTerminal(); } },
+        { delay: 600, run: function () { bufSet(state.queryBuf, ''); state.selectedIndex = 4; renderTerminal(); } },
+        { delay: 700, run: function () { toggleMark(); } },
+        { delay: 550, run: function () { toggleMark(); } },
+        { delay: 1100, run: function () { state.markedNames.clear(); setToast('Cleared delete marks', 'warn'); renderTerminal(); } },
+        { delay: 700, run: function () { setToast(null); bufSet(state.queryBuf, 'api'); state.selectedIndex = 0; renderTerminal(); } },
+        { delay: 1050, run: function () { activateSelection(); } },
+        { delay: 2100, run: function () { /* loop back */ } }
+      ];
+
+      function stopAutoDemo() {
+        state.autoDemo = false;
+        if (state.demoTimer) {
+          clearTimeout(state.demoTimer);
+          state.demoTimer = null;
+        }
+        updateModePill();
+        renderTerminal();
+      }
+
+      function runNextDemoStep() {
+        if (!state.autoDemo) return;
+        const step = DEMO_SCRIPT[state.demoStep];
+        state.demoTimer = setTimeout(function () {
+          if (!state.autoDemo) return;
+          step.run();
+          state.demoStep = (state.demoStep + 1) % DEMO_SCRIPT.length;
+          runNextDemoStep();
+        }, step.delay);
+      }
+
+      function startAutoDemo() {
+        if (state.demoTimer) clearTimeout(state.demoTimer);
+        resetDemoVisualState();
+        state.autoDemo = true;
+        state.demoStep = 0;
+        updateModePill();
+        runNextDemoStep();
+      }
+
+      modeToggleBtn.addEventListener('click', function () {
+        if (state.autoDemo) {
+          stopAutoDemo();
+          if (state.view === 'shell') openPicker('');
+          focusTerminal();
+        } else {
+          startAutoDemo();
+        }
+      });
+
+      resetDemoBtn.addEventListener('click', function () {
+        stopAutoDemo();
+        state.items = createInitialItems();
+        state.cwd = 'C:\\Users\\you';
+        setToast('Demo reset (10 experiments restored)', 'ok');
+        openPicker('');
+        focusTerminal();
+      });
+
+      /* =======================================================
+         7. COPY BUTTONS, PARALLAX, REVEAL & COUNT-UP
+         ======================================================= */
+      function copyText(text, btn) {
+        function markCopied() {
+          btn.classList.add('copied');
+          btn.textContent = t('copied');
+          setTimeout(function () {
+            btn.classList.remove('copied');
+            btn.textContent = t('copy');
+          }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(markCopied).catch(function () {
+            fallbackCopy(text, markCopied);
+          });
+        } else {
+          fallbackCopy(text, markCopied);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        try {
+          if (document.execCommand('copy')) onDone();
+        } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          copyText(btn.getAttribute('data-copy') || '', btn);
+        });
+      });
+
+      /* Mouse-tracking radial glow on Bento cards */
+      document.querySelectorAll('.bento-card').forEach(function (card) {
+        card.addEventListener('pointermove', function (e) {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+          card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+        });
+      });
+
+      /* IntersectionObserver for scroll reveals, count-up, and bars */
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function animateCount(el) {
+        const target = parseInt(el.getAttribute('data-count-target'), 10);
+        const suffix = el.getAttribute('data-count-suffix') || '';
+        if (isNaN(target) || prefersReduced) {
+          el.textContent = target + suffix;
+          return;
+        }
+        const duration = 900;
+        const start = performance.now();
+        function step(now) {
+          const progress = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const val = Math.round(eased * target);
+          el.textContent = val + suffix;
+          if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      if ('IntersectionObserver' in window && !prefersReduced) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('in-view');
+
+            const counter = entry.target.querySelector('[data-count-target]');
+            if (counter && !counter.dataset.counted) {
+              counter.dataset.counted = '1';
+              animateCount(counter);
+            }
+
+            entry.target.querySelectorAll('.bar-fill').forEach(function (bar) {
+              bar.style.width = bar.getAttribute('data-bar-width') || '0%';
+            });
+
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: 0.14 });
+
+        document.querySelectorAll('.reveal').forEach(function (el) {
+          observer.observe(el);
+        });
+      } else {
+        document.querySelectorAll('.reveal').forEach(function (el) {
+          el.classList.add('in-view');
+        });
+        document.querySelectorAll('.bar-fill').forEach(function (bar) {
+          bar.style.width = bar.getAttribute('data-bar-width') || '0%';
+        });
+      }
+
+      /* Subtle GPU scroll parallax on ambient orbs */
+      if (!prefersReduced) {
+        const orbs = document.querySelectorAll('[data-parallax]');
+        let ticking = false;
+        window.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            const y = window.scrollY || 0;
+            orbs.forEach(function (orb) {
+              const rate = parseFloat(orb.getAttribute('data-parallax')) || 0;
+              orb.style.translate = '0 ' + Math.round(y * rate) + 'px';
+            });
+            ticking = false;
+          });
+        }, { passive: true });
+      }
+
+      /* Initialize */
+      applyLanguage(currentLang);
+      if (prefersReduced) {
+        stopAutoDemo();
+        openPicker('api');
+      } else {
+        openPicker('');
+        startAutoDemo();
+      }
+    })();
+  </script>
+</body>
+</html>

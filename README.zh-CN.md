@@ -5,16 +5,17 @@
 **为每一个想法快速开辟独立实验目录 —— 专为 Windows 与 PowerShell 原生打造。**
 
 [![CI](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml)
+[![在线交互体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BA%A4%E4%BA%92%E4%BD%93%E9%AA%8C-%E6%B5%8F%E8%A7%88%E5%99%A8%E4%BD%93%E9%AA%8C-00c8b3?style=flat)](https://scrates1.github.io/try-windows/?lang=zh)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-2563eb)](#30-%E7%A7%92%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%9C%A8-windows-%E4%B8%8A%E4%BD%BF%E7%94%A8-tri)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981)](#%E6%9E%B6%E6%9E%84%E6%80%A7%E8%83%BD%E4%B8%8E%E5%AE%89%E5%85%A8%E4%BF%9D%E9%9A%9C)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
-**[English](README.md)** · **简体中文** · **[更新日志](CHANGELOG.md)**
+**[English](README.md)** · **简体中文** · **[在线交互演示 ↗](https://scrates1.github.io/try-windows/?lang=zh)** · **[更新日志](CHANGELOG.md)**
 
 <br />
 
-<img src="assets/tui-preview.svg" alt="tri 在 Windows PowerShell 中运行的交互式模糊选择界面预览" width="840" />
+<a href="https://scrates1.github.io/try-windows/?lang=zh"><img src="assets/tui-preview.svg" alt="tri 在 Windows PowerShell 中运行的交互式模糊选择界面预览" width="840" /></a>
 
 </div>
 

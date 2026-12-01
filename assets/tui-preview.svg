@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="422" viewBox="0 0 840 422" role="img" aria-label="tri interactive terminal fuzzy picker preview on Windows PowerShell">
-  <title>tri — Native Windows PowerShell Fuzzy Picker Preview</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="422" viewBox="0 0 840 422" role="img" aria-label="Animated tri interactive Windows PowerShell fuzzy picker demo showing instant launch, live fuzzy DP ranking, Ctrl-G graduate, Ctrl-D batch delete marking, and instant directory jump">
+  <title>tri — Native Windows PowerShell Fuzzy Picker Animated Demo</title>
   <defs>
     <linearGradient id="win-bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#11161f" />
@@ -12,6 +12,11 @@
     <linearGradient id="sel-bar" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#e5edf7" />
       <stop offset="100%" stop-color="#d8e3f0" />
+    </linearGradient>
+    <linearGradient id="prog-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#4ade80" />
     </linearGradient>
     <filter id="win-shadow" x="-4%" y="-4%" width="108%" height="114%">
       <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.32" />
@@ -27,7 +32,7 @@
         font-weight: 500;
       }
       .footer-text {
-        font-family: 'Cascadia Code', 'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+        font-family: 'Cascadia Code', 'JetBrains Mono', 'Cascadia Mono', Consolas, 'Courier New', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', monospace;
         font-size: 12px;
       }
       .badge-text {
@@ -35,8 +40,127 @@
         font-size: 9.5px;
         font-weight: 700;
       }
+      .pill-text {
+        font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+      .meta-pill {
+        font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+        font-size: 11.5px;
+        font-weight: 500;
+      }
       .bold { font-weight: 700; }
       .ul { text-decoration: underline; }
+
+      @keyframes blink {
+        0% { opacity: 1; fill-opacity: 1; }
+        50%, 100% { opacity: 0; fill-opacity: 0; }
+      }
+      @keyframes progress {
+        0% { transform: scaleX(0); }
+        100% { transform: scaleX(1); }
+      }
+      @keyframes k-tui {
+        0% { opacity: 0; }
+        0.8%, 81.2% { opacity: 1; }
+        82%, 100% { opacity: 0; }
+      }
+      @keyframes k-s1 {
+        0% { opacity: 1; }
+        16%, 100% { opacity: 0; }
+      }
+      @keyframes k-s2 {
+        0% { opacity: 0; }
+        16% { opacity: 1; }
+        44%, 100% { opacity: 0; }
+      }
+      @keyframes k-s2a {
+        0% { opacity: 0; }
+        16% { opacity: 1; }
+        22%, 100% { opacity: 0; }
+      }
+      @keyframes k-s2b {
+        0% { opacity: 0; }
+        22% { opacity: 1; }
+        28%, 100% { opacity: 0; }
+      }
+      @keyframes k-s2c {
+        0% { opacity: 0; }
+        28% { opacity: 1; }
+        44%, 100% { opacity: 0; }
+      }
+      @keyframes k-s2c4 {
+        0% { opacity: 0; }
+        28% { opacity: 1; }
+        44% { opacity: 0; }
+        64% { opacity: 1; }
+        82%, 100% { opacity: 0; }
+      }
+      @keyframes k-s3 {
+        0% { opacity: 0; }
+        44% { opacity: 1; }
+        64%, 100% { opacity: 0; }
+      }
+      @keyframes k-s4 {
+        0% { opacity: 0; }
+        64% { opacity: 1; }
+        82%, 100% { opacity: 0; }
+      }
+      @keyframes k-s5-pill {
+        0% { opacity: 0; }
+        82% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      @keyframes k-s5 {
+        0%, 82% { opacity: 0; }
+        82.8%, 98.8% { opacity: 1; }
+        99.6%, 100% { opacity: 0; }
+      }
+      @keyframes k-s5-jump {
+        0%, 83.2% { opacity: 0; }
+        84%, 98.8% { opacity: 1; }
+        99.6%, 100% { opacity: 0; }
+      }
+
+      .cursor { animation: blink 1s step-end infinite; }
+      .prog-bar {
+        transform-box: fill-box;
+        transform-origin: 0 50%;
+        animation: progress 14s linear infinite;
+      }
+      .tui-chrome { animation: k-tui 14s linear infinite; }
+      .s1 { animation: k-s1 14s step-end infinite; }
+      .s2 { animation: k-s2 14s step-end infinite; }
+      .s2a { animation: k-s2a 14s step-end infinite; }
+      .s2b { animation: k-s2b 14s step-end infinite; }
+      .s2c { animation: k-s2c 14s step-end infinite; }
+      .s2c4 { animation: k-s2c4 14s step-end infinite; }
+      .s3 { animation: k-s3 14s step-end infinite; }
+      .s4 { animation: k-s4 14s step-end infinite; }
+      .s5-pill { animation: k-s5-pill 14s step-end infinite; }
+      .s5 { animation: k-s5 14s linear infinite; }
+      .s5-jump { animation: k-s5-jump 14s linear infinite; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .s1, .s2, .s2a, .s2b, .s2c, .s2c4, .s3, .s4, .s5, .s5-jump, .s5-pill {
+          animation: none !important;
+          opacity: 0 !important;
+        }
+        g.rm-show {
+          animation: none !important;
+          opacity: 1 !important;
+        }
+        .cursor {
+          animation: none !important;
+          opacity: 1 !important;
+          fill-opacity: 1 !important;
+        }
+        .prog-bar {
+          animation: none !important;
+          opacity: 0 !important;
+        }
+      }
     </style>
   </defs>
 
@@ -46,6 +170,11 @@
   <!-- Windows Terminal Title Bar -->
   <path d="M 24 10 H 816 Q 826 10 826 20 V 46 H 14 V 20 Q 14 10 24 10 Z" fill="url(#title-bg)" />
   <line x1="14" y1="46" x2="826" y2="46" stroke="#2d3748" stroke-width="1" />
+
+  <!-- Subtle 14s Loop Timeline Progress Bar -->
+  <g transform="translate(14, 45.25)">
+    <rect class="prog-bar" x="0" y="0" width="812" height="1.5" fill="url(#prog-grad)" opacity="0.72" />
+  </g>
 
   <!-- Active Tab Pill -->
   <path d="M 28 46 V 22 Q 28 16 34 16 H 254 Q 260 16 260 22 V 46 Z" fill="#11161f" stroke="#2d3748" stroke-width="1" />
@@ -59,50 +188,224 @@
   <!-- Subtle Tab Close x -->
   <path d="M 243 27 L 249 33 M 249 27 L 243 33" stroke="#6e7681" stroke-width="1.2" stroke-linecap="round" />
 
+  <!-- Live Step Indicator Pill in Title Bar -->
+  <rect x="536" y="18" width="186" height="20" rx="10" fill="#11161f" stroke="#2d3748" stroke-width="1" />
+  <g class="s1">
+    <circle cx="550" cy="28" r="3" fill="#38bdf8" />
+    <text x="560" y="31.5" class="pill-text" fill="#cbd5e1" xml:space="preserve">1/5  Launch</text>
+  </g>
+  <g class="s2 rm-show">
+    <circle cx="550" cy="28" r="3" fill="#facc15" />
+    <text x="560" y="31.5" class="pill-text" fill="#cbd5e1" xml:space="preserve">2/5  Fuzzy DP</text>
+  </g>
+  <g class="s3">
+    <circle cx="550" cy="28" r="3" fill="#22d3ee" />
+    <text x="560" y="31.5" class="pill-text" fill="#cbd5e1" xml:space="preserve">3/5  Ctrl-G Graduate</text>
+  </g>
+  <g class="s4">
+    <circle cx="550" cy="28" r="3" fill="#f87171" />
+    <text x="560" y="31.5" class="pill-text" fill="#cbd5e1" xml:space="preserve">4/5  Ctrl-D Mark</text>
+  </g>
+  <g class="s5-pill">
+    <circle cx="550" cy="28" r="3" fill="#4ade80" />
+    <text x="560" y="31.5" class="pill-text" fill="#cbd5e1" xml:space="preserve">5/5  Instant Jump</text>
+  </g>
+
   <!-- Windows 11 Caption Controls (Minimize / Maximize / Close) -->
   <line x1="744" y1="29" x2="754" y2="29" stroke="#8b949e" stroke-width="1.2" stroke-linecap="round" />
   <rect x="772" y="24" width="9" height="9" rx="1" fill="none" stroke="#8b949e" stroke-width="1.2" />
   <path d="M 800 24 L 809 33 M 809 24 L 800 33" stroke="#8b949e" stroke-width="1.2" stroke-linecap="round" />
 
-  <!-- TUI Header: tri / WINDOWS (ANSI 1;36m) -->
-  <text x="30" y="75" class="mono bold" fill="#22d3ee" xml:space="preserve">  tri  /  WINDOWS</text>
+  <!-- ==================== TUI ALTERNATE SCREEN (Scenes 1–4: 0%–82%) ==================== -->
+  <g class="tui-chrome rm-show">
+    <!-- Persistent TUI Header & Root Path -->
+    <text x="30" y="75" class="mono bold" fill="#22d3ee" xml:space="preserve">  tri  /  WINDOWS</text>
+    <text x="30" y="96" class="mono" fill="#6b7280" xml:space="preserve">  C:\Users\you\src\tries</text>
 
-  <!-- Root Directory Path (ANSI 90m) -->
-  <text x="30" y="96" class="mono" fill="#6b7280" xml:space="preserve">  C:\Users\you\src\tries</text>
+    <!-- Query Prompt Layers -->
+    <g class="s1">
+      <text x="30" y="129" class="mono" fill="#e6edf3" xml:space="preserve"><tspan fill="#38bdf8" class="bold">  &gt; </tspan><tspan class="cursor" fill="#e6edf3">&#9608;</tspan></text>
+    </g>
+    <g class="s2a">
+      <text x="30" y="129" class="mono" fill="#e6edf3" xml:space="preserve"><tspan fill="#38bdf8" class="bold">  &gt; </tspan><tspan>a</tspan><tspan class="cursor" fill="#e6edf3">&#9608;</tspan></text>
+    </g>
+    <g class="s2b">
+      <text x="30" y="129" class="mono" fill="#e6edf3" xml:space="preserve"><tspan fill="#38bdf8" class="bold">  &gt; </tspan><tspan>ap</tspan><tspan class="cursor" fill="#e6edf3">&#9608;</tspan></text>
+    </g>
+    <g class="s2c4 rm-show">
+      <text x="30" y="129" class="mono" fill="#e6edf3" xml:space="preserve"><tspan fill="#38bdf8" class="bold">  &gt; </tspan><tspan>api</tspan><tspan class="cursor" fill="#e6edf3">&#9608;</tspan></text>
+    </g>
+    <g class="s3">
+      <text x="30" y="129" class="mono" fill="#6b7280" xml:space="preserve"><tspan class="bold">  &gt; </tspan><tspan>api</tspan></text>
+    </g>
 
-  <!-- Query Input Line with Inline Inverse Block Cursor -->
-  <text x="30" y="129" class="mono" fill="#e6edf3" xml:space="preserve"><tspan fill="#38bdf8" class="bold">  &gt; </tspan><tspan>api</tspan><tspan fill="#e6edf3">&#9608;</tspan></text>
+    <!-- SCENE 1 LIST (0%–16%): 6 Recent Projects Ordered by Recency (No Scores When Query Empty) -->
+    <g class="s1">
+      <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0f172a">api-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">2m ago</text>
 
-  <!-- Row 1: Selected Item (Inverse Video Highlight Bar + Bold Underlined Match) -->
-  <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
-  <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-bench</tspan></text>
-  <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">146  2m ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-30-</tspan><tspan fill="#e6edf3">vector-db-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">45m ago</text>
 
-  <!-- Row 2: Unselected Item with CJK Slug -->
-  <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-网关性能基准</tspan></text>
-  <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">142  3h ago</text>
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#e6edf3">api-网关性能基准</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">3h ago</text>
 
-  <!-- Row 3: Unselected Word-Boundary Match -->
-  <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
-  <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-api-client</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">1d ago</text>
 
-  <!-- Row 4: Unselected Non-Contiguous DP Match (Start + Word Boundary) -->
-  <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-</tspan><tspan fill="#facc15" class="bold">pi</tspan><tspan fill="#e6edf3">peline</tspan></text>
-  <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">121  18d ago</text>
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#e6edf3">auth-pipeline</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">18d ago</text>
 
-  <!-- Row 5: Unselected Scattered Subsequence DP Match (Score < 100 shows 0.0) -->
-  <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">roxy-</tspan><tspan fill="#facc15" class="bold">i</tspan><tspan fill="#e6edf3">nit</tspan></text>
-  <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">71.7  29d ago</text>
+      <text x="30" y="307" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">cache-proxy-init</tspan></text>
+      <text x="802" y="307" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">29d ago</text>
+    </g>
 
-  <!-- Row 6: + Create Action Row (ANSI 32m Green) -->
-  <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-api</text>
+    <!-- SCENE 2a LIST (16%–22%): Live Fuzzy DP Typing "a" (Exact Engine.Rank Scores) -->
+    <g class="s2a">
+      <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">a</tspan><tspan fill="#0f172a">pi-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">44.1  2m ago</text>
 
-  <!-- Subtle Footer Separator -->
-  <line x1="30" y1="330" x2="810" y2="330" stroke="#1e2633" stroke-width="1" />
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">pi-网关性能基准</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">41.6  3h ago</text>
 
-  <!-- Footer Line 1: Exact Engine.cs Browse Status -->
-  <text x="30" y="352" class="footer-text" fill="#8b949e" xml:space="preserve">  5 matches   |   type to filter</text>
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-pipeline</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">38.3  18d ago</text>
 
-  <!-- Footer Line 2: Exact Engine.cs Browse Keybind Legend -->
-  <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Up/Down/C-j/C-k select  Enter open  C-r rename  C-g graduate  C-d mark-del  Esc cancel</text>
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">pi-client</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">29.1  1d ago</text>
+
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-proxy-init</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">8.2  29d ago</text>
+
+      <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-a</text>
+    </g>
+
+    <!-- SCENE 2b LIST (22%–28%): Live Fuzzy DP Typing "ap" (rust-api-client Overtakes auth-pipeline) -->
+    <g class="s2b">
+      <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">ap</tspan><tspan fill="#0f172a">i-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">94.4  2m ago</text>
+
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">ap</tspan><tspan fill="#e6edf3">i-网关性能基准</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">91.3  3h ago</text>
+
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">ap</tspan><tspan fill="#e6edf3">i-client</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">75.5  1d ago</text>
+
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">ipeline</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">71.9  18d ago</text>
+
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">roxy-init</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">40.1  29d ago</text>
+
+      <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-ap</text>
+    </g>
+
+    <!-- SCENE 2c LIST (28%–44%, also Reduced-Motion Frame): Exact Verified "api" Matches -->
+    <g class="s2c rm-show">
+      <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">146  2m ago</text>
+
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-网关性能基准</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">142  3h ago</text>
+
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
+
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-</tspan><tspan fill="#facc15" class="bold">pi</tspan><tspan fill="#e6edf3">peline</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">121  18d ago</text>
+
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">roxy-</tspan><tspan fill="#facc15" class="bold">i</tspan><tspan fill="#e6edf3">nit</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">71.7  29d ago</text>
+
+      <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-api</text>
+    </g>
+
+    <!-- SCENE 3 LIST (44%–64%): Vim Ctrl-J Highlights Row 2 + Inline Ctrl-G Graduate -->
+    <g class="s3">
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-12-01-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">146  2m ago</text>
+
+      <rect x="26" y="178" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-11-28-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-网关性能基准</tspan></text>
+      <text x="802" y="195" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">142  3h ago</text>
+
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
+
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-</tspan><tspan fill="#facc15" class="bold">pi</tspan><tspan fill="#e6edf3">peline</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">121  18d ago</text>
+
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">roxy-</tspan><tspan fill="#facc15" class="bold">i</tspan><tspan fill="#e6edf3">nit</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">71.7  29d ago</text>
+
+      <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-api</text>
+    </g>
+
+    <!-- SCENE 4 LIST (64%–82%): Multi-Mark Batch Delete (Ctrl-D on Rows 4 & 5) -->
+    <g class="s4">
+      <rect x="26" y="150" width="788" height="25" rx="3" fill="url(#sel-bar)" />
+      <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-bench</tspan></text>
+      <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">146  2m ago</text>
+
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-网关性能基准</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">142  3h ago</text>
+
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
+      <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
+
+      <rect x="26" y="234" width="788" height="25" rx="3" fill="#ef4444" fill-opacity="0.07" />
+      <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#f87171" class="bold">[x] </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-</tspan><tspan fill="#facc15" class="bold">pi</tspan><tspan fill="#e6edf3">peline</tspan></text>
+      <text x="802" y="251" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">121  18d ago</text>
+
+      <rect x="26" y="262" width="788" height="25" rx="3" fill="#ef4444" fill-opacity="0.07" />
+      <text x="30" y="279" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#f87171" class="bold">[x] </tspan><tspan fill="#6b7280">2026-09-02-</tspan><tspan fill="#e6edf3">c</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">che-</tspan><tspan fill="#facc15" class="bold">p</tspan><tspan fill="#e6edf3">roxy-</tspan><tspan fill="#facc15" class="bold">i</tspan><tspan fill="#e6edf3">nit</tspan></text>
+      <text x="802" y="279" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">71.7  29d ago</text>
+
+      <text x="30" y="307" class="mono" fill="#4ade80" xml:space="preserve">    + Create 2026-12-01-api</text>
+    </g>
+
+    <!-- Subtle Footer Separator -->
+    <line x1="30" y1="330" x2="810" y2="330" stroke="#1e2633" stroke-width="1" />
+
+    <!-- FOOTER: Scene 1 (6 matches) -->
+    <g class="s1">
+      <text x="30" y="352" class="footer-text" fill="#8b949e" xml:space="preserve">  6 matches   |   type to filter</text>
+      <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Up/Down/C-j/C-k select  Enter open  C-r rename  C-g graduate  C-d mark-del  Esc cancel</text>
+    </g>
+
+    <!-- FOOTER: Scene 2 (5 matches, also Reduced-Motion Frame) -->
+    <g class="s2 rm-show">
+      <text x="30" y="352" class="footer-text" fill="#8b949e" xml:space="preserve">  5 matches   |   type to filter</text>
+      <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Up/Down/C-j/C-k select  Enter open  C-r rename  C-g graduate  C-d mark-del  Esc cancel</text>
+    </g>
+
+    <!-- FOOTER: Scene 3 (Ctrl-G Inline Graduate Mode) -->
+    <g class="s3">
+      <text x="30" y="352" class="footer-text" xml:space="preserve"><tspan fill="#22d3ee" class="bold">  Graduate to D:\projects\</tspan><tspan fill="#e6edf3">api-网关性能基准</tspan><tspan class="cursor" fill="#22d3ee">&#9608;</tspan></text>
+      <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Enter confirm  Left/Right move  C-u clear  C-w del word  Esc cancel</text>
+    </g>
+
+    <!-- FOOTER: Scene 4 (Multi-Mark Batch Delete Mode) -->
+    <g class="s4">
+      <text x="30" y="352" class="footer-text bold" fill="#facc15" xml:space="preserve">  2 marked for delete  |  Enter confirm delete  Ctrl-D toggle  Esc clear</text>
+      <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Enter confirm delete  C-d toggle mark  Esc clear marks  C-c cancel</text>
+    </g>
+  </g>
+
+  <!-- ==================== SCENE 5: INSTANT SHELL JUMP (82%–100%) ==================== -->
+  <g class="s5">
+    <text x="36" y="88" class="mono" xml:space="preserve"><tspan fill="#8b949e">PS </tspan><tspan fill="#e6edf3">C:\Users\you&gt; </tspan><tspan fill="#facc15">tri</tspan><tspan fill="#e6edf3"> api</tspan></text>
+  </g>
+  <g class="s5-jump">
+    <text x="36" y="118" class="mono" fill="#2dd4bf" xml:space="preserve">C:\Users\you\src\tries\2026-12-01-api-bench</text>
+    <text x="36" y="154" class="mono" xml:space="preserve"><tspan fill="#8b949e">PS </tspan><tspan fill="#e6edf3">C:\Users\you\src\tries\2026-12-01-api-bench&gt; </tspan><tspan class="cursor" fill="#e6edf3">&#9608;</tspan></text>
+
+    <!-- Subtle Bottom Architecture Badge -->
+    <rect x="36" y="338" width="768" height="36" rx="6" fill="#131b26" stroke="#253244" stroke-width="1" />
+    <text x="420" y="360" class="meta-pill" fill="#94a3b8" text-anchor="middle" xml:space="preserve"><tspan fill="#4ade80">&#9679;  </tspan><tspan fill="#e2e8f0">Zero $PROFILE edits</tspan><tspan fill="#475569">  &#183;  </tspan><tspan fill="#e2e8f0">Zero eval</tspan><tspan fill="#475569">  &#183;  </tspan><tspan fill="#38bdf8">117&#8211;184 ms cold start</tspan></text>
+  </g>
 </svg>

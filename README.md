@@ -5,16 +5,17 @@
 **Fresh experiment directories for every idea — native to Windows & PowerShell.**
 
 [![CI](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_in_Browser-00c8b3?style=flat)](https://scrates1.github.io/try-windows/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-2563eb)](#30-second-quick-start)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#why-tri-on-windows)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981)](#architecture-performance--safety)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
-**English** · **[简体中文](README.zh-CN.md)** · **[Changelog](CHANGELOG.md)**
+**English** · **[简体中文](README.zh-CN.md)** · **[Live Interactive Demo ↗](https://scrates1.github.io/try-windows/)** · **[Changelog](CHANGELOG.md)**
 
 <br />
 
-<img src="assets/tui-preview.svg" alt="tri interactive fuzzy picker running in Windows PowerShell" width="840" />
+<a href="https://scrates1.github.io/try-windows/"><img src="assets/tui-preview.svg" alt="tri interactive fuzzy picker running in Windows PowerShell" width="840" /></a>
 
 </div>
 
