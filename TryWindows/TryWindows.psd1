@@ -9,5 +9,5 @@
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()
-    PrivateData = @{ PSData = @{ Tags = @('Windows', 'PowerShell', 'workspace'); LicenseUri = 'https://opensource.org/license/mit'; ProjectUri = 'https://github.com/Scrates1/try-windows' } }
+    PrivateData = @{ PSData = @{ Tags = @('Windows', 'PowerShell', 'workspace'); LicenseUri = 'https://opensource.org/license/mit'; ProjectUri = 'https://github.com/Scrates1/tri' } }
 }

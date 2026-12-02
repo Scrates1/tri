@@ -1,43 +1,46 @@
 <div align="center">
 
-# `tri` (`try-windows`)
+# `tri`
 
-**为每一个想法快速开辟独立实验目录 —— 专为 Windows 与 PowerShell 原生打造。**
+**向 [`tobi/try`](https://github.com/tobi/try) 致敬的 Windows / PowerShell 原生实现 —— 为每一个临时想法留一个整洁的家。**
 
-[![CI](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml)
-[![在线交互体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BA%A4%E4%BA%92%E4%BD%93%E9%AA%8C-%E6%B5%8F%E8%A7%88%E5%99%A8%E4%BD%93%E9%AA%8C-00c8b3?style=flat)](https://scrates1.github.io/try-windows/?lang=zh)
+[![CI](https://github.com/Scrates1/tri/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/tri/actions/workflows/ci.yml)
+[![在线交互体验](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BA%A4%E4%BA%92%E4%BD%93%E9%AA%8C-%E6%B5%8F%E8%A7%88%E5%99%A8%E4%BD%93%E9%AA%8C-00c8b3?style=flat)](https://scrates1.github.io/tri/?lang=zh)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-2563eb)](#30-%E7%A7%92%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#%E4%B8%BA%E4%BB%80%E4%B9%88%E5%9C%A8-windows-%E4%B8%8A%E4%BD%BF%E7%94%A8-tri)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#%E5%88%9D%E8%A1%B7%E4%B8%8E%E8%87%B4%E8%B0%A2)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981)](#%E6%9E%B6%E6%9E%84%E6%80%A7%E8%83%BD%E4%B8%8E%E5%AE%89%E5%85%A8%E4%BF%9D%E9%9A%9C)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
-**[English](README.md)** · **简体中文** · **[在线交互演示 ↗](https://scrates1.github.io/try-windows/?lang=zh)** · **[更新日志](CHANGELOG.md)**
+**[English](README.md)** · **简体中文** · **[在线交互演示 ↗](https://scrates1.github.io/tri/?lang=zh)** · **[更新日志](CHANGELOG.md)**
 
 <br />
 
-<a href="https://scrates1.github.io/try-windows/?lang=zh"><img src="assets/tui-preview.svg" alt="tri 在 Windows PowerShell 中运行的交互式模糊选择界面预览" width="840" /></a>
+<a href="https://scrates1.github.io/tri/?lang=zh"><img src="assets/tui-preview.svg" alt="tri 在 Windows PowerShell 中运行的交互式模糊选择界面预览" width="840" /></a>
 
 </div>
 
 ---
 
-## 为什么在 Windows 上使用 `tri`？
+## 初衷与致谢
 
-受 Tobias Lütke 的 [`tobi/try`](https://github.com/tobi/try) 启发，**`tri`** 为每一个临时原型、GitHub PR 评审或技术实验分配清晰的日期前缀目录（`YYYY-MM-DD-name`），并让你在毫秒内重新定位和切换过去 —— 直接作用于当前 PowerShell 会话。
+首先非常感谢 **Tobias Lütke（[@tobi](https://github.com/tobi)）** 创作并开源了 [`tobi/try`](https://github.com/tobi/try)！我非常喜欢原版的设计理念和顺手体验 —— 给每一个临时原型、深夜灵感或 PR 评审分一个带日期的目录（`YYYY-MM-DD-name`），随手建、随手找、用完随手整理，实在太解决了痛点。
 
-它不依赖 Ruby、WSL 或脆弱的 `eval` Shell 钩子，而是面向 Windows PowerShell 5.1 与 PowerShell 7+ 原生构建，内置预编译 C# 终端界面与模糊排序引擎。
+因为自己平时主力在 **Windows 与 PowerShell** 环境下开发，很希望能直接原生用上这份体验，又不想为了它单独折腾 Ruby 或切进 WSL，于是照着原版的思路和交互自己动手做了这个 Windows 版本。由于 PowerShell 将 `try` 作为保留关键字（`try { } catch { }`），所以入口命令取名为 **`tri`**。
 
-| 维度 | `tri` (`try-windows`) | 上游 `tobi/try` |
-| --- | --- | --- |
-| **入口命令** | `tri` *（PowerShell 将 `try` 作为保留关键字）* | `try` |
-| **运行时与依赖** | 原生 PowerShell + 预编译 C# DLL（**零** Ruby、WSL 或 .NET SDK 依赖） | Ruby + POSIX Shell |
-| **Shell 集成方式** | 通过 `PSModulePath` 原生发现 —— **不修改** `$PROFILE`、`PATH`，**无** `eval` 注入 | 在 Shell profile 中执行 `eval "$(try init)"` |
-| **冷启动 / 热调用** | **117–184 ms** 冷启动（预编译 DLL）· 同终端后续调用 **~0 ms** | 每次调用需启动 Ruby 解释器 |
-| **模糊匹配算法** | 非贪心 DP 最优子序列匹配 + 最近使用加权（5,000 目录端到端 **13–17 ms**） | 贪心子序列匹配 |
-| **Unicode 与键盘** | 东亚宽字符（中文/CJK、Emoji）对齐、字素簇光标编辑、AltGr 国际键盘字符支持 | 标准 POSIX TTY |
-| **Windows 文件系统安全** | 全程 `-LiteralPath`、嵌套 Junction/重解析点安全删除、跨卷安全迁移 | POSIX `rm` / `mv` |
+### 面向 Windows / PowerShell 的本地化适配
 
-> **范围说明：** 本项目是受 `tobi/try` 启发的独立 Windows/PowerShell 实现，并非上游官方发布版。未移植终端复用器的标签页重命名功能。
+为了让 `tobi/try` 的工作流在 Windows 10/11（同时兼容 PowerShell 5.1 与 PowerShell 7+）下尽量顺手，本项目做了以下适配：
+
+| 方面 | `tri` 在 Windows / PowerShell 下的适配方式 |
+| --- | --- |
+| **入口命令** | 使用 `tri`，避开 PowerShell 的 `try` 语言关键字 |
+| **零依赖运行** | 原生 PowerShell 模块 + 预编译 C# 终端与模糊排序 DLL（无需额外安装 Ruby、WSL 或 .NET SDK） |
+| **Shell 集成** | 通过 `PSModulePath` 自动发现模块，进程内直接调用 `Set-Location -LiteralPath`（不改动 `$PROFILE`、`PATH` 或 `ExecutionPolicy`） |
+| **启动与排序** | 按运行时预编译 DLL（冷启动 **117–184 ms**，同终端二次调用 **~0 ms**）与 DP 模糊匹配（5,000 目录端到端 **13–17 ms**） |
+| **中文与键盘体验** | 适配东亚宽字符（中文/CJK、Emoji）显示对齐、字素簇行内光标编辑与 Windows `AltGr` 键盘字符 |
+| **Windows 文件安全** | 全程 `-LiteralPath`、嵌套 Junction/重解析点安全删除与跨盘符目录迁移 |
+
+> **说明与致谢：** 本项目的核心创意、交互流与模糊评分思路均源于 [`tobi/try`](https://github.com/tobi/try)，在此再次向原作者致谢。`tri` 是一个独立的社区 Windows/PowerShell 移植版本，并非上游官方发布版（未移植终端复用器的标签页重命名功能）。
 
 ---
 
@@ -48,8 +51,8 @@
 克隆仓库并在 PowerShell 中运行 `.\install.ps1`：
 
 ```powershell
-git clone https://github.com/Scrates1/try-windows.git
-cd try-windows
+git clone https://github.com/Scrates1/tri.git
+cd tri
 .\install.ps1
 tri help
 ```
@@ -284,4 +287,4 @@ Remove-Item -LiteralPath "$env:LOCALAPPDATA\TryWindows\cache" -Recurse -Force -E
 
 本项目基于 [MIT 许可证](LICENSE) 发布。
 
-项目灵感源自 Tobias Lütke 的 [`tobi/try`](https://github.com/tobi/try)。`TryWindows/Engine.cs` 中的模糊评分算法参考并改编自上游 `lib/fuzzy.rb`，原作者版权声明与 MIT 许可全文完整保留于 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+衷心感谢 **Tobias Lütke（[@tobi](https://github.com/tobi)）** 创作并开源了 [`tobi/try`](https://github.com/tobi/try)。非常喜欢原版的设计理念与交互体验，才有了这份 Windows / PowerShell 原生版本；`TryWindows/Engine.cs` 中的模糊评分思路亦参考自上游 `lib/fuzzy.rb`，原作者版权声明与 MIT 许可全文完整保留于 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

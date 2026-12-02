@@ -38,4 +38,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial native Windows PowerShell 5.1 and PowerShell 7 implementation inspired by `tobi/try`.
 - Core `tri` CLI and exported functions (`Get-TryProject`, `New-TryProject`, `Enter-TryProject`, `Remove-TryProject`, `Rename-TryProject`) with interactive TUI picker, Git clone/worktree support, and zero-config module installation via `install.ps1`.
 
-[1.2.0]: https://github.com/Scrates1/try-windows/releases/tag/v1.2.0
+[1.2.0]: https://github.com/Scrates1/tri/releases/tag/v1.2.0

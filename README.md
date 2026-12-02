@@ -1,43 +1,46 @@
 <div align="center">
 
-# `tri` (`try-windows`)
+# `tri`
 
-**Fresh experiment directories for every idea — native to Windows & PowerShell.**
+**A humble Windows & PowerShell implementation inspired by [`tobi/try`](https://github.com/tobi/try) — fresh experiment directories for every idea.**
 
-[![CI](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/try-windows/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_in_Browser-00c8b3?style=flat)](https://scrates1.github.io/try-windows/)
+[![CI](https://github.com/Scrates1/tri/actions/workflows/ci.yml/badge.svg)](https://github.com/Scrates1/tri/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Try_in_Browser-00c8b3?style=flat)](https://scrates1.github.io/tri/)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%20%7C%207%2B-2563eb)](#30-second-quick-start)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#why-tri-on-windows)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9)](#why-i-built-this)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Zero-10b981)](#architecture-performance--safety)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
-**English** · **[简体中文](README.zh-CN.md)** · **[Live Interactive Demo ↗](https://scrates1.github.io/try-windows/)** · **[Changelog](CHANGELOG.md)**
+**English** · **[简体中文](README.zh-CN.md)** · **[Live Interactive Demo ↗](https://scrates1.github.io/tri/)** · **[Changelog](CHANGELOG.md)**
 
 <br />
 
-<a href="https://scrates1.github.io/try-windows/"><img src="assets/tui-preview.svg" alt="tri interactive fuzzy picker running in Windows PowerShell" width="840" /></a>
+<a href="https://scrates1.github.io/tri/"><img src="assets/tui-preview.svg" alt="tri interactive fuzzy picker running in Windows PowerShell" width="840" /></a>
 
 </div>
 
 ---
 
-## Why `tri` on Windows?
+## Why I Built This
 
-Inspired by Tobias Lütke's [`tobi/try`](https://github.com/tobi/try), **`tri`** gives every quick prototype, GitHub PR review, or scratchpad a clean, date-prefixed home (`YYYY-MM-DD-name`) and lets you jump back into it in milliseconds — directly inside your current PowerShell session.
+Huge thanks to **Tobias Lütke ([@tobi](https://github.com/tobi))** for creating [`tobi/try`](https://github.com/tobi/try) and sharing it under the MIT license! I immediately fell in love with its philosophy — giving every quick prototype, 3 AM idea, or PR review a clean, date-prefixed home (`YYYY-MM-DD-name`) and jumping back into it effortlessly.
 
-Instead of wrapping Ruby, WSL, or fragile `eval` shell hooks, `tri` is built from the ground up for Windows PowerShell 5.1 and PowerShell 7+ with a precompiled C# terminal & fuzzy-ranking engine.
+Because my day-to-day workflow lives on **Windows and PowerShell**, I really wanted to use `try` natively without setting up Ruby or switching into WSL just to manage local folders. So I built this Windows/PowerShell edition following the spirit and UX of the original project. Since PowerShell reserves `try` as a language keyword (`try { } catch { }`), the command is named **`tri`**.
 
-| Dimension | `tri` (`try-windows`) | Upstream `tobi/try` |
-| --- | --- | --- |
-| **Command name** | `tri` *(PowerShell reserves the `try` keyword)* | `try` |
-| **Runtime & dependencies** | Native PowerShell + precompiled C# DLL (**zero** Ruby, WSL, or .NET SDK) | Ruby + POSIX shell |
-| **Shell integration** | Native module via `PSModulePath` — **no** `$PROFILE`, `PATH`, or `eval` injection | `eval "$(try init)"` hook in shell profile |
-| **Cold / warm startup** | **117–184 ms** cold (precompiled DLL) · **~0 ms** subsequent calls | Ruby interpreter startup per invocation |
-| **Fuzzy ranking** | Non-greedy DP optimal alignment + recency (**13–17 ms** for 5,000 dirs) | Greedy subsequence scoring |
-| **Unicode & keyboard** | East Asian wide-char (CJK/Emoji) alignment, grapheme cursor, AltGr keys | Standard POSIX TTY |
-| **Windows safety** | `-LiteralPath`, nested junction/reparse-point safe delete, cross-volume move | POSIX `rm` / `mv` |
+### Windows & PowerShell Adaptations
 
-> **Scope note:** `tri` is an independent Windows/PowerShell implementation, not an official release of `tobi/try`. Terminal multiplexer tab renaming is intentionally not ported.
+To make the `tobi/try` workflow feel right at home on Windows 10/11 (both PowerShell 5.1 and PowerShell 7+), `tri` makes a few practical platform adaptations:
+
+| Aspect | How `tri` adapts it for Windows / PowerShell |
+| --- | --- |
+| **Command name** | Uses `tri` so it never collides with PowerShell's reserved `try` keyword |
+| **Zero-setup runtime** | Pure PowerShell module + precompiled C# terminal/ranking DLL (no Ruby, WSL, or .NET SDK needed) |
+| **Shell integration** | Auto-discovered via `PSModulePath` and navigates in-process with `Set-Location -LiteralPath` (no `$PROFILE`, `PATH`, or `ExecutionPolicy` edits) |
+| **Startup & ranking** | Precompiled per-runtime DLLs (**117–184 ms** cold start, **~0 ms** warm) and DP fuzzy matching (**13–17 ms** for 5,000 dirs) |
+| **Unicode & keyboard** | East Asian wide-char (CJK / Emoji) alignment, grapheme-aware cursor editing, and Windows `AltGr` keyboard support |
+| **Windows filesystem safety** | `-LiteralPath` everywhere, nested junction/reparse-point safe deletion, and cross-volume directory moves |
+
+> **Credit & scope note:** All credit for the original concept, UX, and fuzzy-scoring idea goes to [`tobi/try`](https://github.com/tobi/try). `tri` is an independent community Windows/PowerShell port, not an official upstream release (terminal multiplexer tab renaming is not ported).
 
 ---
 
@@ -48,8 +51,8 @@ Instead of wrapping Ruby, WSL, or fragile `eval` shell hooks, `tri` is built fro
 Clone the repository and run `.\install.ps1` from PowerShell:
 
 ```powershell
-git clone https://github.com/Scrates1/try-windows.git
-cd try-windows
+git clone https://github.com/Scrates1/tri.git
+cd tri
 .\install.ps1
 tri help
 ```
@@ -284,4 +287,4 @@ Your project directories and `.try-windows.json` metadata are stored separately 
 
 Released under the [MIT License](LICENSE).
 
-Inspired by Tobias Lütke's [`tobi/try`](https://github.com/tobi/try). The fuzzy scoring concept in `TryWindows/Engine.cs` adapts upstream `lib/fuzzy.rb`; the upstream copyright notice and MIT license are preserved in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Heartfelt thanks to **Tobias Lütke ([@tobi](https://github.com/tobi))** for creating [`tobi/try`](https://github.com/tobi/try). Its clean idea and UX inspired this Windows/PowerShell port, and the fuzzy scoring in `TryWindows/Engine.cs` adapts upstream `lib/fuzzy.rb`; the original copyright notice and MIT license are preserved in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
