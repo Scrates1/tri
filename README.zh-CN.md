@@ -27,20 +27,23 @@
 
 因为自己平时主力在 **Windows 与 PowerShell** 环境下开发，很希望能直接原生用上这份体验，又不想为了它单独折腾 Ruby 或切进 WSL，于是照着原版的思路和交互自己动手做了这个 Windows 版本。由于 PowerShell 将 `try` 作为保留关键字（`try { } catch { }`），所以入口命令取名为 **`tri`**。
 
-### 面向 Windows / PowerShell 的本地化适配
+### 与原版 `tobi/try` 的对比与我们的小巧思
 
-为了让 `tobi/try` 的工作流在 Windows 10/11（同时兼容 PowerShell 5.1 与 PowerShell 7+）下尽量顺手，本项目做了以下适配：
+`tri` 并不是逐行照搬的复刻 —— 在致敬并延续 [`tobi/try`](https://github.com/tobi/try) 核心体验的同时，我们结合 Windows 和 PowerShell 的日常习惯，也加入了不少自己的小巧思和本地化取舍：
 
-| 方面 | `tri` 在 Windows / PowerShell 下的适配方式 |
-| --- | --- |
-| **入口命令** | 使用 `tri`，避开 PowerShell 的 `try` 语言关键字 |
-| **零依赖运行** | 原生 PowerShell 模块 + 预编译 C# 终端与模糊排序 DLL（无需额外安装 Ruby、WSL 或 .NET SDK） |
-| **Shell 集成** | 通过 `PSModulePath` 自动发现模块，进程内直接调用 `Set-Location -LiteralPath`（不改动 `$PROFILE`、`PATH` 或 `ExecutionPolicy`） |
-| **启动与排序** | 按运行时预编译 DLL（冷启动 **117–184 ms**，同终端二次调用 **~0 ms**）与 DP 模糊匹配（5,000 目录端到端 **13–17 ms**） |
-| **中文与键盘体验** | 适配东亚宽字符（中文/CJK、Emoji）显示对齐、字素簇行内光标编辑与 Windows `AltGr` 键盘字符 |
-| **Windows 文件安全** | 全程 `-LiteralPath`、嵌套 Junction/重解析点安全删除与跨盘符目录迁移 |
+| 维度 | 上游 `tobi/try`（原版） | `tri`（本 Windows / PowerShell 版） |
+| --- | --- | --- |
+| **目标环境** | macOS / Linux 原生（Ruby / Spinel），简洁轻巧 | 面向 Windows 10/11（PowerShell 5.1 & 7+），无需 Ruby、WSL 或 .NET SDK |
+| **入口命令** | `try` | `tri` *（避开 PowerShell 保留关键字 `try`）* |
+| **Shell 集成** | 通用 POSIX `eval "$(try init)"` 钩子 | 通过 `PSModulePath` 自动发现，进程内调用 `Set-Location -LiteralPath`，不修改 `$PROFILE` 与 `PATH` |
+| **启动方式** | 轻量 Ruby / 原生命令行启动 | 按运行时预编译 C# DLL（冷启动 **117–184 ms**，同终端后续调用 **~0 ms**） |
+| **近期访问记录** | 直接利用目录 `mtime`（零额外状态文件） | 独立 `.try-windows.json`（独占锁 + 原子替换 + 孤儿清理），不改动项目目录原始时间戳 |
+| **模糊匹配思路** | 轻巧直观的子序列与近期加权打分（也是我们的灵感来源） | 改用非贪心 DP 最优匹配，避免长目录名搜后缀关键词被前面零散字符截胡（5,000 目录端到端 **13–17 ms**） |
+| **输入与显示细节** | 贴合 POSIX 终端体验 | 补充了东亚宽字符（中文/Emoji）列对齐、字素簇行内光标编辑（`←/→`、`Home/End`、`Delete`）与 Windows `AltGr` 键盘支持 |
+| **Windows 与 Git 安全** | 遵循 POSIX 文件操作习惯 | 迭代式嵌套 Junction/重解析点安全删除、跨盘符安全迁移，以及 Worktree 删除自动 `prune` 与重命名/毕业链接保活 |
+| **范围取舍与扩展** | 原版支持 tmux 等终端复用器标签页重命名等能力 | 未移植终端复用器标签页重命名；额外提供了 `tri list` PowerShell 对象管道与 `-NonInteractive` 自动化脚本模式 |
 
-> **说明与致谢：** 本项目的核心创意、交互流与模糊评分思路均源于 [`tobi/try`](https://github.com/tobi/try)，在此再次向原作者致谢。`tri` 是一个独立的社区 Windows/PowerShell 移植版本，并非上游官方发布版（未移植终端复用器的标签页重命名功能）。
+> **说明与致谢：** 本项目的核心创意、交互流与模糊评分思路均源于 [`tobi/try`](https://github.com/tobi/try)，在此再次向原作者致谢。`tri` 是一个独立的社区 Windows/PowerShell 移植版本，并非上游官方发布版。
 
 ---
 

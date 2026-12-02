@@ -27,20 +27,23 @@ Huge thanks to **Tobias Lütke ([@tobi](https://github.com/tobi))** for creating
 
 Because my day-to-day workflow lives on **Windows and PowerShell**, I really wanted to use `try` natively without setting up Ruby or switching into WSL just to manage local folders. So I built this Windows/PowerShell edition following the spirit and UX of the original project. Since PowerShell reserves `try` as a language keyword (`try { } catch { }`), the command is named **`tri`**.
 
-### Windows & PowerShell Adaptations
+### Comparison with `tobi/try` & Our Own Little Touches
 
-To make the `tobi/try` workflow feel right at home on Windows 10/11 (both PowerShell 5.1 and PowerShell 7+), `tri` makes a few practical platform adaptations:
+`tri` is not a line-by-line clone — while staying faithful to the spirit of [`tobi/try`](https://github.com/tobi/try), we made a few deliberate adaptations and small quality-of-life touches for Windows and PowerShell workflows:
 
-| Aspect | How `tri` adapts it for Windows / PowerShell |
-| --- | --- |
-| **Command name** | Uses `tri` so it never collides with PowerShell's reserved `try` keyword |
-| **Zero-setup runtime** | Pure PowerShell module + precompiled C# terminal/ranking DLL (no Ruby, WSL, or .NET SDK needed) |
-| **Shell integration** | Auto-discovered via `PSModulePath` and navigates in-process with `Set-Location -LiteralPath` (no `$PROFILE`, `PATH`, or `ExecutionPolicy` edits) |
-| **Startup & ranking** | Precompiled per-runtime DLLs (**117–184 ms** cold start, **~0 ms** warm) and DP fuzzy matching (**13–17 ms** for 5,000 dirs) |
-| **Unicode & keyboard** | East Asian wide-char (CJK / Emoji) alignment, grapheme-aware cursor editing, and Windows `AltGr` keyboard support |
-| **Windows filesystem safety** | `-LiteralPath` everywhere, nested junction/reparse-point safe deletion, and cross-volume directory moves |
+| Dimension | Upstream `tobi/try` | `tri` (Windows / PowerShell Edition) |
+| --- | --- | --- |
+| **Target environment** | macOS / Linux native (Ruby / Spinel), minimal & portable | Windows 10/11 (PowerShell 5.1 & 7+), zero Ruby / WSL / .NET SDK needed |
+| **Command name** | `try` | `tri` *(avoids PowerShell's reserved `try` keyword)* |
+| **Shell integration** | Portable POSIX `eval "$(try init)"` hook | Auto-discovered via `PSModulePath` with in-process `Set-Location -LiteralPath` — never touches `$PROFILE` or `PATH` |
+| **Startup model** | Fast Ruby / native CLI invocation | Runtime-tagged precompiled C# DLLs (**117–184 ms** cold start, **~0 ms** subsequent calls in the same terminal) |
+| **Recency tracking** | Uses directory `mtime` (zero extra metadata files) | Dedicated `.try-windows.json` (locked atomic writes + stale-entry pruning) so project directory timestamps stay untouched |
+| **Fuzzy ranking** | Lightweight subsequence & recency scoring (our direct inspiration) | Non-greedy DP optimal alignment so searching a suffix inside a long folder name isn't hijacked by earlier scattered letters (**13–17 ms** for 5,000 dirs) |
+| **Input & Unicode** | Standard POSIX terminal UX | East Asian wide-char (CJK / Emoji) alignment, grapheme-aware inline cursor editing (`←/→`, `Home/End`, `Delete`), and Windows `AltGr` support |
+| **Windows & Git safety** | POSIX filesystem conventions | Iterative nested-junction/reparse-point safe delete, cross-volume `MoveDirectorySafe`, plus automatic `git worktree prune` on delete & link repair on rename/graduate/migrate |
+| **Scope & extras** | Supports terminal multiplexer tab renaming, etc. | Multiplexer tab renaming is not ported; adds native PowerShell object pipelines (`tri list`) and strict `-NonInteractive` scripting |
 
-> **Credit & scope note:** All credit for the original concept, UX, and fuzzy-scoring idea goes to [`tobi/try`](https://github.com/tobi/try). `tri` is an independent community Windows/PowerShell port, not an official upstream release (terminal multiplexer tab renaming is not ported).
+> **Credit & scope note:** All credit for the original concept, UX, and fuzzy-scoring idea goes to [`tobi/try`](https://github.com/tobi/try). `tri` is an independent community Windows/PowerShell port, not an official upstream release.
 
 ---
 
