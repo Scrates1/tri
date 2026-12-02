@@ -1,12 +1,12 @@
 # Build and release outputs
 dist/
 artifacts/
-TryWindows/bin/
+Tri/bin/
 *.dll
 *.pdb
 
-# Local TryWindows metadata
-.try-windows.*
+# Local Tri metadata
+.tri.*
 
 # OS and editor noise
 .DS_Store

@@ -1,6 +1,6 @@
 ﻿param([ValidateSet('Browse','Create','Cancel','Delete','MultiDelete','Rename','Graduate')][string]$Scenario = 'Browse')
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot '../TryWindows/TryWindows.psd1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Tri/Tri.psd1') -Force
 $root = Join-Path $PSScriptRoot '../artifacts/interactive-scratch'
 $gradRoot = Join-Path $PSScriptRoot '../artifacts/interactive-grad'
 [void][IO.Directory]::CreateDirectory($root)

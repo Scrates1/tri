@@ -3,10 +3,10 @@ param()
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
-$sourceModule = Join-Path $PSScriptRoot 'TryWindows'
+$sourceModule = Join-Path $PSScriptRoot 'Tri'
 $documents = [Environment]::GetFolderPath('MyDocuments')
 if (-not $documents) { throw 'Cannot locate the current user Documents directory.' }
-$manifest = Test-ModuleManifest ([WildcardPattern]::Escape((Join-Path $sourceModule 'TryWindows.psd1')))
+$manifest = Test-ModuleManifest ([WildcardPattern]::Escape((Join-Path $sourceModule 'Tri.psd1')))
 $version = $manifest.Version.ToString()
 
 $sourceEngine = Join-Path $sourceModule 'Engine.cs'
@@ -27,13 +27,13 @@ $childPrecompileScript = @'
 $ErrorActionPreference = 'Stop'
 $major = [Environment]::Version.Major
 $tag = if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') { 'netcore' + $major } else { 'netfx' + $major }
-$dllName = "TryWindows.Engine.$tag.$($env:TRY_BUILD_HASH).dll"
-$binDir = $env:TRY_BUILD_BIN
+$dllName = "Tri.Engine.$tag.$($env:TRI_BUILD_HASH).dll"
+$binDir = $env:TRI_BUILD_BIN
 $dllPath = Join-Path $binDir $dllName
 $tempDll = Join-Path $binDir ('.' + [IO.Path]::GetFileNameWithoutExtension($dllName) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
 try {
     [void][IO.Directory]::CreateDirectory($binDir)
-    Add-Type -LiteralPath $env:TRY_BUILD_SRC -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
+    Add-Type -LiteralPath $env:TRI_BUILD_SRC -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
     $maxRetries = 5
     for ($attempt = 0; $attempt -le $maxRetries; $attempt++) {
         try {
@@ -63,7 +63,7 @@ try {
 
 foreach ($target in $targets) {
     $shellDirectory = $target.ShellDirectory
-    $moduleParent = Join-Path $documents "$shellDirectory/Modules/TryWindows"
+    $moduleParent = Join-Path $documents "$shellDirectory/Modules/Tri"
     $destination = Join-Path $moduleParent $version
     [void][IO.Directory]::CreateDirectory($destination)
     foreach ($entry in Get-ChildItem -LiteralPath $sourceModule -Force) {
@@ -81,7 +81,7 @@ foreach ($target in $targets) {
         if ($currentEdition -eq $target.Edition) {
             $major = [Environment]::Version.Major
             $runtimeTag = if ($currentEdition -eq 'Core') { 'netcore' + $major } else { 'netfx' + $major }
-            $dllName = "TryWindows.Engine.$runtimeTag.$engineHash.dll"
+            $dllName = "Tri.Engine.$runtimeTag.$engineHash.dll"
             $dllPath = Join-Path $binDir $dllName
             $tempDll = Join-Path $binDir ('.' + [IO.Path]::GetFileNameWithoutExtension($dllName) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
             try {
@@ -117,13 +117,13 @@ foreach ($target in $targets) {
                 Write-Host "Installed $destination (skipped precompile: $($target.Command) not found)"
                 continue
             }
-            $prevSrc = $env:TRY_BUILD_SRC
-            $prevBin = $env:TRY_BUILD_BIN
-            $prevHash = $env:TRY_BUILD_HASH
+            $prevSrc = $env:TRI_BUILD_SRC
+            $prevBin = $env:TRI_BUILD_BIN
+            $prevHash = $env:TRI_BUILD_HASH
             try {
-                $env:TRY_BUILD_SRC = $destEngine
-                $env:TRY_BUILD_BIN = $binDir
-                $env:TRY_BUILD_HASH = $engineHash
+                $env:TRI_BUILD_SRC = $destEngine
+                $env:TRI_BUILD_BIN = $binDir
+                $env:TRI_BUILD_HASH = $engineHash
                 $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childPrecompileScript))
                 $prevEap = $ErrorActionPreference
                 $builtLines = @()
@@ -141,9 +141,9 @@ foreach ($target in $targets) {
                 }
                 Write-Host "Installed $destination (precompiled $builtDllName)"
             } finally {
-                $env:TRY_BUILD_SRC = $prevSrc
-                $env:TRY_BUILD_BIN = $prevBin
-                $env:TRY_BUILD_HASH = $prevHash
+                $env:TRI_BUILD_SRC = $prevSrc
+                $env:TRI_BUILD_BIN = $prevBin
+                $env:TRI_BUILD_HASH = $prevHash
             }
         }
     } catch {
@@ -152,6 +152,6 @@ foreach ($target in $targets) {
 }
 
 $currentShellDirectory = if ($currentEdition -eq 'Core') { 'PowerShell' } else { 'WindowsPowerShell' }
-Import-Module ([WildcardPattern]::Escape((Join-Path $documents "$currentShellDirectory/Modules/TryWindows/$version/TryWindows.psd1"))) -Force
+Import-Module ([WildcardPattern]::Escape((Join-Path $documents "$currentShellDirectory/Modules/Tri/$version/Tri.psd1"))) -Force
 Write-Host 'Ready. Run tri help or tri. New PowerShell windows discover tri automatically.'
 Write-Host 'No profile, PATH, execution-policy, or administrator changes were required.'

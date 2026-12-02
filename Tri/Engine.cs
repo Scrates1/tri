@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace TryWindowsV3
+namespace TriV1
 {
     public sealed class Item
     {
@@ -1338,6 +1338,13 @@ namespace TryWindowsV3
             return scrollTop;
         }
 
+        private static bool IsReservedMetadataName(string name)
+        {
+            return !String.IsNullOrEmpty(name) &&
+                (name.Equals(".tri", StringComparison.OrdinalIgnoreCase) ||
+                 name.StartsWith(".tri.", StringComparison.OrdinalIgnoreCase));
+        }
+
         public static bool ValidateRenameTarget(string input, string oldName, Item[] items, out string normalized, out string error)
         {
             normalized = null;
@@ -1368,9 +1375,9 @@ namespace TryWindowsV3
                 error = "Name contains invalid Windows filename characters.";
                 return false;
             }
-            if (candidate.StartsWith(".try-windows", StringComparison.OrdinalIgnoreCase))
+            if (IsReservedMetadataName(candidate))
             {
-                error = "Name cannot start with '.try-windows'.";
+                error = "Name '.tri' / '.tri.*' is reserved for tri metadata.";
                 return false;
             }
 
@@ -1563,9 +1570,9 @@ namespace TryWindowsV3
                 error = "Name contains invalid Windows filename characters.";
                 return false;
             }
-            if (name.StartsWith(".try-windows", StringComparison.OrdinalIgnoreCase))
+            if (IsReservedMetadataName(name))
             {
-                error = "Name cannot start with '.try-windows'.";
+                error = "Name '.tri' / '.tri.*' is reserved for tri metadata.";
                 return false;
             }
             if (ReservedDeviceRegex.IsMatch(name))
@@ -1680,9 +1687,9 @@ namespace TryWindowsV3
                 }
             }
             string leaf = segments[segments.Length - 1];
-            if (leaf.StartsWith(".try-windows", StringComparison.OrdinalIgnoreCase))
+            if (IsReservedMetadataName(leaf))
             {
-                error = "Name cannot start with '.try-windows'.";
+                error = "Name '.tri' / '.tri.*' is reserved for tri metadata.";
                 return false;
             }
             return true;
@@ -1698,7 +1705,7 @@ namespace TryWindowsV3
             if (name == "." || name == ".." || name.EndsWith(".", StringComparison.Ordinal) ||
                 name.IndexOfAny(InvalidFileNameChars) >= 0 ||
                 ReservedDeviceRegex.IsMatch(name) || ReservedDeviceRegex.IsMatch(slug) ||
-                name.StartsWith(".try-windows", StringComparison.OrdinalIgnoreCase)) return null;
+                IsReservedMetadataName(name)) return null;
             if (!DatePrefixWithSlug.IsMatch(name)) name = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "-" + name;
             foreach (Item item in items)
             {

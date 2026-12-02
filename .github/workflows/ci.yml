@@ -27,8 +27,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          # 1. Verify TryWindows\Engine.cs has no UTF-8 BOM and 0 non-ASCII bytes
-          $enginePath = (Resolve-Path -LiteralPath 'TryWindows\Engine.cs').Path
+          # 1. Verify Tri\Engine.cs has no UTF-8 BOM and 0 non-ASCII bytes
+          $enginePath = (Resolve-Path -LiteralPath 'Tri\Engine.cs').Path
           $engineBytes = [System.IO.File]::ReadAllBytes($enginePath)
           if ($engineBytes.Length -ge 3 -and $engineBytes[0] -eq 0xEF -and $engineBytes[1] -eq 0xBB -and $engineBytes[2] -eq 0xBF) {
             throw "$enginePath must not have a UTF-8 BOM."
@@ -40,11 +40,11 @@ jobs:
           }
           Write-Host "OK: $enginePath has no BOM and is pure ASCII ($($engineBytes.Length) bytes)."
 
-          # 2. Verify all TryWindows\**\*.ps1, *.psm1, *.psd1 and install.ps1 have UTF-8 BOM and 0 non-ASCII bytes
-          $strictPsFiles = @(Get-ChildItem -Path 'TryWindows' -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1')
+          # 2. Verify all Tri\**\*.ps1, *.psm1, *.psd1 and install.ps1 have UTF-8 BOM and 0 non-ASCII bytes
+          $strictPsFiles = @(Get-ChildItem -Path 'Tri' -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1')
           $strictPsFiles += Get-Item -LiteralPath 'install.ps1'
           if ($strictPsFiles.Count -lt 2) {
-            throw 'Expected PowerShell module files under TryWindows and install.ps1.'
+            throw 'Expected PowerShell module files under Tri and install.ps1.'
           }
           foreach ($file in $strictPsFiles) {
             $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
@@ -75,13 +75,13 @@ jobs:
           }
 
           # 4. Validate module manifest on both PowerShell 7 and Windows PowerShell 5.1
-          pwsh -NoProfile -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\TryWindows\TryWindows.psd1 | Out-Null'
+          pwsh -NoProfile -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\Tri\Tri.psd1 | Out-Null'
           if ($LASTEXITCODE -ne 0) {
             throw "Test-ModuleManifest failed on pwsh (exit code $LASTEXITCODE)."
           }
           Write-Host 'OK: Test-ModuleManifest passed on pwsh.'
 
-          powershell -NoProfile -ExecutionPolicy Bypass -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\TryWindows\TryWindows.psd1 | Out-Null'
+          powershell -NoProfile -ExecutionPolicy Bypass -Command '$ErrorActionPreference = ''Stop''; Test-ModuleManifest -Path .\Tri\Tri.psd1 | Out-Null'
           if ($LASTEXITCODE -ne 0) {
             throw "Test-ModuleManifest failed on powershell (exit code $LASTEXITCODE)."
           }
@@ -106,9 +106,9 @@ jobs:
       - name: Verify PowerShell 7 auto-discovery and precompiled DLL
         shell: cmd
         run: |
-          pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected pwsh version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TryWindowsV3.Engine].Assembly.Location; if ($loc -notlike '*\PowerShell\Modules\TryWindows\1.2.0\bin\TryWindows.Engine.netcore*.dll') { throw ('Unexpected pwsh assembly location: ' + $loc) }; Write-Host ('OK pwsh: ' + $v + ' @ ' + $loc)"
+          pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected pwsh version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV1.Engine].Assembly.Location; if ($loc -notlike '*\PowerShell\Modules\Tri\1.2.0\bin\Tri.Engine.netcore*.dll') { throw ('Unexpected pwsh assembly location: ' + $loc) }; Write-Host ('OK pwsh: ' + $v + ' @ ' + $loc)"
 
       - name: Verify Windows PowerShell 5.1 auto-discovery and precompiled DLL
         shell: cmd
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected powershell version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TryWindowsV3.Engine].Assembly.Location; if ($loc -notlike '*\WindowsPowerShell\Modules\TryWindows\1.2.0\bin\TryWindows.Engine.netfx4.*.dll') { throw ('Unexpected powershell assembly location: ' + $loc) }; Write-Host ('OK powershell: ' + $v + ' @ ' + $loc)"
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected powershell version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV1.Engine].Assembly.Location; if ($loc -notlike '*\WindowsPowerShell\Modules\Tri\1.2.0\bin\Tri.Engine.netfx4.*.dll') { throw ('Unexpected powershell assembly location: ' + $loc) }; Write-Host ('OK powershell: ' + $v + ' @ ' + $loc)"

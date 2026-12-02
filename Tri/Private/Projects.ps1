@@ -1,4 +1,4 @@
-﻿function Assert-TryDirectChild {
+﻿function Assert-TriDirectChild {
     param(
         [Parameter(Mandatory=$true)][string]$Root,
         [Parameter(Mandatory=$true)][string]$ChildPath
@@ -13,7 +13,7 @@
     }
 }
 
-function Get-TryCurrentRelativePath {
+function Get-TriCurrentRelativePath {
     param([Parameter(Mandatory=$true)][string]$DirectoryPath)
     $loc = Get-Location
     if ($loc.Provider.Name -ne 'FileSystem') { return $null }
@@ -29,7 +29,7 @@ function Get-TryCurrentRelativePath {
     return $null
 }
 
-function Get-TryProcessRelativePath {
+function Get-TriProcessRelativePath {
     param([Parameter(Mandatory=$true)][string]$DirectoryPath)
     $cwd = [IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\', '/')
     $target = [IO.Path]::GetFullPath($DirectoryPath).TrimEnd('\', '/')
@@ -43,15 +43,15 @@ function Get-TryProcessRelativePath {
     return $null
 }
 
-function Get-TryProject {
+function Get-TriProject {
     [CmdletBinding()]
     param([Parameter(Position=0)][string]$Query = '', [string]$Path)
-    $root = Get-TryRoot $Path
+    $root = Get-TriRoot $Path
     if (-not [IO.Directory]::Exists($root)) { return }
-    Initialize-TryEngine
-    $visits = Read-TryVisits -Root $root
-    $items = [TryWindowsV3.Engine]::LoadItems($root, $visits)
-    foreach ($match in [TryWindowsV3.Engine]::Rank($items, $Query)) {
+    Initialize-TriEngine
+    $visits = Read-TriVisits -Root $root
+    $items = [TriV1.Engine]::LoadItems($root, $visits)
+    foreach ($match in [TriV1.Engine]::Rank($items, $Query)) {
         [pscustomobject]@{
             Name = $match.Item.Name
             Path = $match.Item.Path
@@ -61,11 +61,11 @@ function Get-TryProject {
     }
 }
 
-function New-TryProject {
+function New-TriProject {
     [CmdletBinding()]
     param([Parameter(Mandatory=$true,Position=0)][string]$Name, [string]$Path)
-    $root = Get-TryRoot $Path
-    $directoryName = Get-TryDatedName $Name
+    $root = Get-TriRoot $Path
+    $directoryName = Get-TriDatedName $Name
     $destination = Join-Path $root $directoryName
     if ([IO.File]::Exists($destination) -or [IO.Directory]::Exists($destination)) { throw "Already exists: $destination. Use tri cd to enter it." }
     [void][IO.Directory]::CreateDirectory($root)
@@ -73,69 +73,69 @@ function New-TryProject {
     New-Item -ItemType Directory -Path ([WildcardPattern]::Escape($root)) -Name $directoryName -ErrorAction Stop
 }
 
-function Enter-TryProject {
+function Enter-TriProject {
     [CmdletBinding()]
     param([Parameter(Mandatory=$true,Position=0)][string]$Name, [string]$Path)
-    $root = Get-TryRoot $Path
-    $safeName = ConvertTo-TryName $Name -PreserveSpaces
+    $root = Get-TriRoot $Path
+    $safeName = ConvertTo-TriName $Name -PreserveSpaces
     $destination = Join-Path $root $safeName
     if (-not [IO.Directory]::Exists($destination)) { throw "Project does not exist: $destination" }
     Set-Location -LiteralPath $destination -ErrorAction Stop
-    try { Save-TryVisit $root $safeName } catch { Write-Warning "Entered the project, but could not save its recent-use time: $($_.Exception.Message)" }
+    try { Save-TriVisit $root $safeName } catch { Write-Warning "Entered the project, but could not save its recent-use time: $($_.Exception.Message)" }
 }
 
-function Remove-TryProject {
+function Remove-TriProject {
     [CmdletBinding(SupportsShouldProcess=$true)]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
         [string]$Path
     )
-    $root = Get-TryRoot $Path
-    $safeName = ConvertTo-TryName $Name -PreserveSpaces
+    $root = Get-TriRoot $Path
+    $safeName = ConvertTo-TriName $Name -PreserveSpaces
     $destination = Join-Path $root $safeName
-    Assert-TryDirectChild -Root $root -ChildPath $destination
+    Assert-TriDirectChild -Root $root -ChildPath $destination
     if (-not [IO.Directory]::Exists($destination)) { throw "Project does not exist: $destination" }
     if (-not $PSCmdlet.ShouldProcess($destination, 'Remove project directory')) { return }
 
-    $relCwd = Get-TryCurrentRelativePath -DirectoryPath $destination
+    $relCwd = Get-TriCurrentRelativePath -DirectoryPath $destination
     if ($null -ne $relCwd) {
         Set-Location -LiteralPath $root -ErrorAction Stop
     }
-    $procRelCwd = Get-TryProcessRelativePath -DirectoryPath $destination
+    $procRelCwd = Get-TriProcessRelativePath -DirectoryPath $destination
     if ($null -ne $procRelCwd) {
         [Environment]::CurrentDirectory = $root
     }
 
-    $wtInfo = Get-TryWorktreeGitDir -ProjectPath $destination
+    $wtInfo = Get-TriWorktreeGitDir -ProjectPath $destination
 
-    Initialize-TryEngine
-    [TryWindowsV3.Engine]::DeleteDirectorySafe($destination)
+    Initialize-TriEngine
+    [TriV1.Engine]::DeleteDirectorySafe($destination)
 
     if ($wtInfo) {
-        Invoke-TryWorktreePrune -MainGitDir $wtInfo.MainGitDir
+        Invoke-TriWorktreePrune -MainGitDir $wtInfo.MainGitDir
     }
 
     try {
-        Remove-TryVisit -Root $root -Name $safeName
+        Remove-TriVisit -Root $root -Name $safeName
     } catch {
         Write-Warning "Removed the project, but could not update recent-use metadata: $($_.Exception.Message)"
     }
 }
 
-function Rename-TryProject {
+function Rename-TriProject {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
         [Parameter(Mandatory=$true,Position=1)][string]$NewName,
         [string]$Path
     )
-    $root = Get-TryRoot $Path
-    $oldSafe = ConvertTo-TryName $Name -PreserveSpaces
+    $root = Get-TriRoot $Path
+    $oldSafe = ConvertTo-TriName $Name -PreserveSpaces
     $source = Join-Path $root $oldSafe
-    Assert-TryDirectChild -Root $root -ChildPath $source
+    Assert-TriDirectChild -Root $root -ChildPath $source
     if (-not [IO.Directory]::Exists($source)) { throw "Project does not exist: $source" }
 
-    $safeNew = ConvertTo-TryName $NewName
+    $safeNew = ConvertTo-TriName $NewName
     if ($safeNew -match '^\d{4}-\d{2}-\d{2}-$') {
         throw 'Provide a project name after the date prefix.'
     }
@@ -147,11 +147,11 @@ function Rename-TryProject {
     } elseif ($oldSafe -match '^(\d{4}-\d{2}-\d{2}-)') {
         $newDirName = $Matches[1] + $safeNew
     } else {
-        $newDirName = Get-TryDatedName $safeNew
+        $newDirName = Get-TriDatedName $safeNew
     }
 
     $destination = Join-Path $root $newDirName
-    Assert-TryDirectChild -Root $root -ChildPath $destination
+    Assert-TriDirectChild -Root $root -ChildPath $destination
 
     $isCaseOnly = $false
     if ($oldSafe -eq $newDirName) {
@@ -161,19 +161,19 @@ function Rename-TryProject {
         throw "Already exists: $destination"
     }
 
-    $relCwd = Get-TryCurrentRelativePath -DirectoryPath $source
+    $relCwd = Get-TriCurrentRelativePath -DirectoryPath $source
     $originalPsCwd = if ($null -ne $relCwd) { (Get-Location).ProviderPath } else { $null }
-    $procRelCwd = Get-TryProcessRelativePath -DirectoryPath $source
+    $procRelCwd = Get-TriProcessRelativePath -DirectoryPath $source
     $originalProcCwd = if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory } else { $null }
 
     if ($null -ne $relCwd) { Set-Location -LiteralPath $root -ErrorAction Stop }
     if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory = $root }
 
-    $wtInfo = Get-TryWorktreeGitDir -ProjectPath $source
+    $wtInfo = Get-TriWorktreeGitDir -ProjectPath $source
     $needsRepair = $false
     try {
         if ($isCaseOnly) {
-            $tempPath = Join-Path $root ('.try-windows-rename-' + [guid]::NewGuid().ToString('N'))
+            $tempPath = Join-Path $root ('.tri.rename.' + [guid]::NewGuid().ToString('N'))
             [IO.Directory]::Move($source, $tempPath)
             try {
                 [IO.Directory]::Move($tempPath, $destination)
@@ -185,7 +185,7 @@ function Rename-TryProject {
         } else {
             $movedByGit = $false
             if ($wtInfo) {
-                $movedByGit = Move-TryWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $source -DestinationPath $destination
+                $movedByGit = Move-TriWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $source -DestinationPath $destination
             }
             if (-not $movedByGit) {
                 if (-not [IO.Directory]::Exists($source)) {
@@ -206,7 +206,7 @@ function Rename-TryProject {
     }
 
     if ($needsRepair) {
-        Repair-TryWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $destination -WorktreeGitDir $wtInfo.WorktreeGitDir
+        Repair-TriWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $destination -WorktreeGitDir $wtInfo.WorktreeGitDir
     }
 
     if ($null -ne $relCwd) {
@@ -219,14 +219,14 @@ function Rename-TryProject {
     }
 
     try {
-        Rename-TryVisit -Root $root -OldName $oldSafe -NewName $newDirName
+        Rename-TriVisit -Root $root -OldName $oldSafe -NewName $newDirName
     } catch {
         Write-Warning "Renamed the project, but could not update recent-use metadata: $($_.Exception.Message)"
     }
     return Get-Item -LiteralPath $destination -Force
 }
 
-function Move-TryProject {
+function Move-TriProject {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
@@ -234,10 +234,10 @@ function Move-TryProject {
         [string]$Destination,
         [string]$Path
     )
-    $root = Get-TryRoot $Path
-    $safeName = ConvertTo-TryName $Name -PreserveSpaces
+    $root = Get-TriRoot $Path
+    $safeName = ConvertTo-TriName $Name -PreserveSpaces
     $source = Join-Path $root $safeName
-    Assert-TryDirectChild -Root $root -ChildPath $source
+    Assert-TriDirectChild -Root $root -ChildPath $source
     if (-not [IO.Directory]::Exists($source)) { throw "Project does not exist: $source" }
 
     $targetPath = $null
@@ -261,18 +261,18 @@ function Move-TryProject {
                 throw 'Invalid destination path.'
             }
             $leafName = [IO.Path]::GetFileName($targetPath)
-            [void](ConvertTo-TryName $leafName -PreserveSpaces)
+            [void](ConvertTo-TriName $leafName -PreserveSpaces)
         } else {
-            $gradRoot = Get-TryGraduateRoot -Destination $Destination -Root $root
-            $targetName = ConvertTo-TryName $trimmedNew
+            $gradRoot = Get-TriGraduateRoot -Destination $Destination -Root $root
+            $targetName = ConvertTo-TriName $trimmedNew
             if ($targetName.Length -gt 120) { throw 'Use a project name of at most 120 characters.' }
             $targetPath = Join-Path $gradRoot $targetName
         }
     } else {
-        $gradRoot = Get-TryGraduateRoot -Destination $Destination -Root $root
+        $gradRoot = Get-TriGraduateRoot -Destination $Destination -Root $root
         $slug = $safeName -replace '^\d{4}-\d{2}-\d{2}-', ''
         if ([string]::IsNullOrWhiteSpace($slug)) { $slug = $safeName }
-        $targetName = ConvertTo-TryName $slug
+        $targetName = ConvertTo-TriName $slug
         if ($targetName.Length -gt 120) { throw 'Use a project name of at most 120 characters.' }
         $targetPath = Join-Path $gradRoot $targetName
     }
@@ -292,27 +292,27 @@ function Move-TryProject {
     if ([IO.File]::Exists($targetParent)) { throw "Destination parent is a file: $targetParent" }
     [void][IO.Directory]::CreateDirectory($targetParent)
 
-    $relCwd = Get-TryCurrentRelativePath -DirectoryPath $source
+    $relCwd = Get-TriCurrentRelativePath -DirectoryPath $source
     $originalPsCwd = if ($null -ne $relCwd) { (Get-Location).ProviderPath } else { $null }
-    $procRelCwd = Get-TryProcessRelativePath -DirectoryPath $source
+    $procRelCwd = Get-TriProcessRelativePath -DirectoryPath $source
     $originalProcCwd = if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory } else { $null }
 
     if ($null -ne $relCwd) { Set-Location -LiteralPath $root -ErrorAction Stop }
     if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory = $root }
 
-    $wtInfo = Get-TryWorktreeGitDir -ProjectPath $source
+    $wtInfo = Get-TriWorktreeGitDir -ProjectPath $source
     $needsRepair = $false
     try {
         $movedByGit = $false
         if ($wtInfo) {
-            $movedByGit = Move-TryWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $source -DestinationPath $normTarget
+            $movedByGit = Move-TriWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $source -DestinationPath $normTarget
         }
         if (-not $movedByGit) {
             if (-not [IO.Directory]::Exists($source)) {
                 throw "Failed to move worktree from $source to $normTarget."
             }
-            Initialize-TryEngine
-            [TryWindowsV3.Engine]::MoveDirectorySafe($source, $normTarget)
+            Initialize-TriEngine
+            [TriV1.Engine]::MoveDirectorySafe($source, $normTarget)
             if ($wtInfo) { $needsRepair = $true }
         }
     } catch {
@@ -326,7 +326,7 @@ function Move-TryProject {
     }
 
     if ($needsRepair) {
-        Repair-TryWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $normTarget -WorktreeGitDir $wtInfo.WorktreeGitDir
+        Repair-TriWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $normTarget -WorktreeGitDir $wtInfo.WorktreeGitDir
     }
 
     if ($null -ne $relCwd) {
@@ -339,21 +339,21 @@ function Move-TryProject {
     }
 
     try {
-        Remove-TryVisit -Root $root -Name $safeName
+        Remove-TriVisit -Root $root -Name $safeName
     } catch {
         Write-Warning "Graduated the project, but could not update recent-use metadata: $($_.Exception.Message)"
     }
     return Get-Item -LiteralPath $normTarget -Force
 }
 
-function Import-TryProject {
+function Import-TriProject {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$SourcePath,
         [string]$Name,
         [string]$Path
     )
-    $root = Get-TryRoot $Path
+    $root = Get-TriRoot $Path
     $expandedSource = $SourcePath.Trim()
     if ($expandedSource -eq '~') { $expandedSource = $HOME }
     elseif ($expandedSource.StartsWith('~/') -or $expandedSource.StartsWith('~\')) {
@@ -383,7 +383,7 @@ function Import-TryProject {
     }
 
     $rawName = if ([string]::IsNullOrWhiteSpace($Name)) { Split-Path -Leaf $sourceFull } else { $Name }
-    $safe = ConvertTo-TryName $rawName
+    $safe = ConvertTo-TriName $rawName
     if ($safe -match '^\d{4}-\d{2}-\d{2}-$') {
         throw 'Provide a project name after the date prefix.'
     }
@@ -399,33 +399,33 @@ function Import-TryProject {
     }
 
     $destination = Join-Path $root $targetDirName
-    Assert-TryDirectChild -Root $root -ChildPath $destination
+    Assert-TriDirectChild -Root $root -ChildPath $destination
     if ([IO.File]::Exists($destination) -or [IO.Directory]::Exists($destination)) {
         throw "Already exists: $destination"
     }
     [void][IO.Directory]::CreateDirectory($root)
 
-    $relCwd = Get-TryCurrentRelativePath -DirectoryPath $sourceFull
+    $relCwd = Get-TriCurrentRelativePath -DirectoryPath $sourceFull
     $originalPsCwd = if ($null -ne $relCwd) { (Get-Location).ProviderPath } else { $null }
-    $procRelCwd = Get-TryProcessRelativePath -DirectoryPath $sourceFull
+    $procRelCwd = Get-TriProcessRelativePath -DirectoryPath $sourceFull
     $originalProcCwd = if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory } else { $null }
 
     if ($null -ne $relCwd) { Set-Location -LiteralPath $root -ErrorAction Stop }
     if ($null -ne $procRelCwd) { [Environment]::CurrentDirectory = $root }
 
-    $wtInfo = Get-TryWorktreeGitDir -ProjectPath $sourceFull
+    $wtInfo = Get-TriWorktreeGitDir -ProjectPath $sourceFull
     $needsRepair = $false
     try {
         $movedByGit = $false
         if ($wtInfo) {
-            $movedByGit = Move-TryWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $sourceFull -DestinationPath $destination
+            $movedByGit = Move-TriWorktree -MainGitDir $wtInfo.MainGitDir -SourcePath $sourceFull -DestinationPath $destination
         }
         if (-not $movedByGit) {
             if (-not [IO.Directory]::Exists($sourceFull)) {
                 throw "Failed to move worktree from $sourceFull to $destination."
             }
-            Initialize-TryEngine
-            [TryWindowsV3.Engine]::MoveDirectorySafe($sourceFull, $destination)
+            Initialize-TriEngine
+            [TriV1.Engine]::MoveDirectorySafe($sourceFull, $destination)
             if ($wtInfo) { $needsRepair = $true }
         }
     } catch {
@@ -439,7 +439,7 @@ function Import-TryProject {
     }
 
     if ($needsRepair) {
-        Repair-TryWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $destination -WorktreeGitDir $wtInfo.WorktreeGitDir
+        Repair-TriWorktree -MainGitDir $wtInfo.MainGitDir -WorktreePath $destination -WorktreeGitDir $wtInfo.WorktreeGitDir
     }
 
     if ($null -ne $relCwd) {
@@ -454,7 +454,7 @@ function Import-TryProject {
     return Get-Item -LiteralPath $destination -Force
 }
 
-function Select-TryProject {
+function Select-TriProject {
     param(
         [string]$Query,
         [string]$Root,
@@ -466,7 +466,7 @@ function Select-TryProject {
     $queryText = if ($null -ne $Query) { $Query } else { '' }
     $statusText = if ($null -ne $StatusMessage) { $StatusMessage } else { '' }
     if ($NonInteractive) {
-        $matches = @(Get-TryProject -Query $queryText -Path $Root)
+        $matches = @(Get-TriProject -Query $queryText -Path $Root)
         $normalizedQuery = [regex]::Replace($queryText.Trim(), '\s+', '-')
         $exact = @($matches | Where-Object {
             $stripped = $_.Name -replace '^\d{4}-\d{2}-\d{2}-',''
@@ -480,12 +480,12 @@ function Select-TryProject {
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected -or $Host.Name -eq 'Windows PowerShell ISE Host') {
         throw 'Open tri in a PowerShell terminal for interactive selection. For scripts, use tri list, tri new, or tri cd <name> -NonInteractive.'
     }
-    Initialize-TryEngine
-    [TryWindowsV3.Item[]]$items = @()
+    Initialize-TriEngine
+    [TriV1.Item[]]$items = @()
     if ([IO.Directory]::Exists($Root)) {
-        $visits = Read-TryVisits -Root $Root
-        $items = [TryWindowsV3.Engine]::LoadItems($Root, $visits)
+        $visits = Read-TriVisits -Root $Root
+        $items = [TriV1.Engine]::LoadItems($Root, $visits)
     }
-    $gradRootText = if (-not [string]::IsNullOrWhiteSpace($GraduateRoot)) { $GraduateRoot } else { Get-TryGraduateRoot -Root $Root }
-    return [TryWindowsV3.Engine]::Pick($items, $queryText, $Root, (-not $ExistingOnly), $statusText, $gradRootText)
+    $gradRootText = if (-not [string]::IsNullOrWhiteSpace($GraduateRoot)) { $GraduateRoot } else { Get-TriGraduateRoot -Root $Root }
+    return [TriV1.Engine]::Pick($items, $queryText, $Root, (-not $ExistingOnly), $statusText, $gradRootText)
 }

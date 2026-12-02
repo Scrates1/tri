@@ -37,7 +37,7 @@
 | **入口命令** | `try` | `tri` *（避开 PowerShell 保留关键字 `try`）* |
 | **Shell 集成** | 通用 POSIX `eval "$(try init)"` 钩子 | 通过 `PSModulePath` 自动发现，进程内调用 `Set-Location -LiteralPath`，不修改 `$PROFILE` 与 `PATH` |
 | **启动方式** | 轻量 Ruby / 原生命令行启动 | 按运行时预编译 C# DLL（冷启动 **117–184 ms**，同终端后续调用 **~0 ms**） |
-| **近期访问记录** | 直接利用目录 `mtime`（零额外状态文件） | 独立 `.try-windows.json`（独占锁 + 原子替换 + 孤儿清理），不改动项目目录原始时间戳 |
+| **近期访问记录** | 直接利用目录 `mtime`（零额外状态文件） | 独立 `.tri.json`（独占锁 + 原子替换 + 孤儿清理），不改动项目目录原始时间戳 |
 | **模糊匹配思路** | 轻巧直观的子序列与近期加权打分（也是我们的灵感来源） | 改用非贪心 DP 最优匹配，避免长目录名搜后缀关键词被前面零散字符截胡（5,000 目录端到端 **13–17 ms**） |
 | **输入与显示细节** | 贴合 POSIX 终端体验 | 补充了东亚宽字符（中文/Emoji）列对齐、字素簇行内光标编辑（`←/→`、`Home/End`、`Delete`）与 Windows `AltGr` 键盘支持 |
 | **Windows 与 Git 安全** | 遵循 POSIX 文件操作习惯 | 迭代式嵌套 Junction/重解析点安全删除、跨盘符安全迁移，以及 Worktree 删除自动 `prune` 与重命名/毕业链接保活 |
@@ -61,7 +61,7 @@ tri help
 ```
 
 `install.ps1` 会做什么（以及**不会**做什么）：
-- 将 `TryWindows`（`1.2.0`）安装到当前用户“文档”目录下的模块路径：`Documents\PowerShell\Modules\TryWindows\1.2.0` 与 `Documents\WindowsPowerShell\Modules\TryWindows\1.2.0`。
+- 将 `Tri`（`1.2.0`）安装到当前用户“文档”目录下的模块路径：`Documents\PowerShell\Modules\Tri\1.2.0` 与 `Documents\WindowsPowerShell\Modules\Tri\1.2.0`。
 - 自动为本机可用的 PowerShell 7（`pwsh`）和 Windows PowerShell 5.1（`powershell`）各自预编译对应运行时的引擎 DLL。
 - **不修改** `$PROFILE`、`PATH`、`ExecutionPolicy` 或 Git 配置，**不需要管理员权限**；新开 PowerShell 窗口自动发现 `tri`。
 
@@ -69,10 +69,10 @@ tri help
 <summary>免安装临时体验（直接导入模块）</summary>
 
 ```powershell
-Import-Module .\TryWindows\TryWindows.psd1
+Import-Module .\Tri\Tri.psd1
 ```
 
-首次使用时会自动编译并将 DLL 缓存至 `%LOCALAPPDATA%\TryWindows\cache`（若缓存目录只读或受限，则自动回退到内存编译）。
+首次使用时会自动编译并将 DLL 缓存至 `%LOCALAPPDATA%\Tri\cache`（若缓存目录只读或受限，则自动回退到内存编译）。
 
 </details>
 
@@ -182,13 +182,13 @@ tri . experiment                                   # 在 Git 仓库（含子目�
 
 | 配置项 | 优先级 / 默认值 | 示例 |
 | --- | --- | --- |
-| **实验根目录** | `-Path` > `$env:TRY_PATH` > `~/src/tries` | `$env:TRY_PATH = 'D:\experiments'` |
-| **毕业目标根目录** | `-Destination` > `$env:TRY_GRADUATE_PATH` > 实验根目录的父目录 *（若实验根目录为盘符根目录则回退到 `$HOME`）* | `$env:TRY_GRADUATE_PATH = 'D:\projects'` |
+| **实验根目录** | `-Path` > `$env:TRI_PATH` > `~/src/tries` | `$env:TRI_PATH = 'D:\experiments'` |
+| **毕业目标根目录** | `-Destination` > `$env:TRI_GRADUATE_PATH` > 实验根目录的父目录 *（若实验根目录为盘符根目录则回退到 `$HOME`）* | `$env:TRI_GRADUATE_PATH = 'D:\projects'` |
 
 ```powershell
 # 当前会话生效
-$env:TRY_PATH = 'D:\experiments'
-$env:TRY_GRADUATE_PATH = 'D:\projects'
+$env:TRI_PATH = 'D:\experiments'
+$env:TRI_GRADUATE_PATH = 'D:\projects'
 
 # 单次命令临时覆盖
 tri -Path 'D:\experiments'
@@ -196,8 +196,8 @@ tri graduate 2026-12-01-api-gateway-bench -Destination 'D:\projects'
 tri graduate 2026-12-01-api-gateway-bench 'D:\projects\api-gateway'
 
 # 永久写入当前用户环境变量（重新打开 PowerShell 后生效）
-[Environment]::SetEnvironmentVariable('TRY_PATH', 'D:\experiments', 'User')
-[Environment]::SetEnvironmentVariable('TRY_GRADUATE_PATH', 'D:\projects', 'User')
+[Environment]::SetEnvironmentVariable('TRI_PATH', 'D:\experiments', 'User')
+[Environment]::SetEnvironmentVariable('TRI_GRADUATE_PATH', 'D:\projects', 'User')
 ```
 
 ---
@@ -214,13 +214,13 @@ tri list api | Select-Object Name, Score, LastUsed | Format-Table -AutoSize
 tri cd api-gateway-bench -NonInteractive
 
 # 导出的标准 PowerShell 函数
-New-TryProject    -Name 'demo' -Path 'D:\experiments'              # 返回 DirectoryInfo，不切换当前目录
-Get-TryProject    -Query 'demo' -Path 'D:\experiments'
-Enter-TryProject  -Name '2026-12-01-demo' -Path 'D:\experiments'
-Rename-TryProject -Name '2026-12-01-demo' -NewName 'demo-v2' -Path 'D:\experiments'
-Move-TryProject   -Name '2026-12-01-demo-v2' -Destination 'D:\projects' -Path 'D:\experiments'
-Import-TryProject -SourcePath 'D:\old-lab' -Path 'D:\experiments'
-Remove-TryProject -Name '2026-12-01-demo-v2' -Path 'D:\experiments'  # 支持 -WhatIf 与 -Confirm
+New-TriProject    -Name 'demo' -Path 'D:\experiments'              # 返回 DirectoryInfo，不切换当前目录
+Get-TriProject    -Query 'demo' -Path 'D:\experiments'
+Enter-TriProject  -Name '2026-12-01-demo' -Path 'D:\experiments'
+Rename-TriProject -Name '2026-12-01-demo' -NewName 'demo-v2' -Path 'D:\experiments'
+Move-TriProject   -Name '2026-12-01-demo-v2' -Destination 'D:\projects' -Path 'D:\experiments'
+Import-TriProject -SourcePath 'D:\old-lab' -Path 'D:\experiments'
+Remove-TriProject -Name '2026-12-01-demo-v2' -Path 'D:\experiments'  # 支持 -WhatIf 与 -Confirm
 ```
 
 **非交互匹配规则：** `tri cd <name> -NonInteractive` 优先匹配唯一的完整目录名或去掉日期前缀后的名称（支持空白归一化为 `-`），其次回退到唯一模糊匹配；若匹配多个或无匹配则抛出明确错误。
@@ -243,9 +243,9 @@ Remove-TryProject -Name '2026-12-01-demo-v2' -Path 'D:\experiments'  # 支持 -W
 <details>
 <summary><strong>引擎与元数据存储架构</strong></summary>
 
-- **按运行时区分的预编译 DLL 缓存：** `install.ps1` 将 `TryWindows\Engine.cs` 编译为 `bin\TryWindows.Engine.<runtime><major>.<hash>.dll`，其中 `<runtime>` 为 `netcore`（PS 7+）或 `netfx`（PS 5.1），`<hash>` 为 `Engine.cs` SHA-256 摘要的前 12 位十六进制字符。未安装直接 `Import-Module` 时会自动缓存到 `%LOCALAPPDATA%\TryWindows\cache`，若缓存目录不可写则平滑回退到内存 `Add-Type` 编译。无需安装 .NET SDK。
-- **非贪心 DP 模糊评分引擎：** `Engine.Rank` 将空白规范化为 `-`，同时对完整目录名与去日期前缀后的 slug 评分取较高值，使用带前后界剪枝的精确动态规划奖励行首匹配（`+3.5`）、词边界匹配（`+2.5`）、连续匹配（`+4.5`）、紧凑间距与精确匹配（`+1000`），并叠加时间衰减权重（`4 / sqrt(hours + 1)`）。
-- **原子化访问记录（`.try-windows.json`）：** 最近使用时间独立保存在 `<root>\.try-windows.json`，不篡改项目目录本身的时间戳。写入时通过独占文件锁 `.try-windows.lock` + 临时文件 + `File.Replace` 原子替换，并自动清理已删除目录的陈旧记录。
+- **按运行时区分的预编译 DLL 缓存：** `install.ps1` 将 `Tri\Engine.cs` 编译为 `bin\Tri.Engine.<runtime><major>.<hash>.dll`，其中 `<runtime>` 为 `netcore`（PS 7+）或 `netfx`（PS 5.1），`<hash>` 为 `Engine.cs` SHA-256 摘要的前 12 位十六进制字符。未安装直接 `Import-Module` 时会自动缓存到 `%LOCALAPPDATA%\Tri\cache`，若缓存目录不可写则平滑回退到内存 `Add-Type` 编译。无需安装 .NET SDK。
+- **非贪心 DP 模糊评分引擎：** `TriV1.Engine.Rank` 将空白规范化为 `-`，同时对完整目录名与去日期前缀后的 slug 评分取较高值，使用带前后界剪枝的精确动态规划奖励行首匹配（`+3.5`）、词边界匹配（`+2.5`）、连续匹配（`+4.5`）、紧凑间距与精确匹配（`+1000`），并叠加时间衰减权重（`4 / sqrt(hours + 1)`）。
+- **原子化访问记录（`.tri.json`）：** 最近使用时间独立保存在 `<root>\.tri.json`，不篡改项目目录本身的时间戳。写入时通过独占文件锁 `.tri.lock` + 临时文件 + `File.Replace` 原子替换，并自动清理已删除目录的陈旧记录。
 
 </details>
 
@@ -256,7 +256,7 @@ Remove-TryProject -Name '2026-12-01-demo-v2' -Path 'D:\experiments'  # 支持 -W
 - **字面量路径处理：** 全程使用 `-LiteralPath` 与 `[WildcardPattern]::Escape(...)`，完整兼容含 `[方括号]`、空格、单引号及中文/Unicode 的路径。
 - **安全递归删除（`DeleteDirectorySafe`）：** 采用迭代式自底向上栈遍历（避免深层 `node_modules` 触发栈溢出），自动清除 `ReadOnly` 属性，并对根目录及每个嵌套子目录检查 `FileAttributes.ReparsePoint` —— 遇到符号链接或 Junction 时仅移除链接本身，绝不穿透删除目标目录。
 - **跨卷安全移动（`MoveDirectorySafe`）：** 同卷采用原子 `Directory.Move`；跨卷时逐文件复制并显式拒绝包含符号链接/Junction 的目录（出错自动回滚清理半成品目标），确认复制完成后再安全删除源目录。
-- **Windows 命名规则校验：** 拒绝 Windows 保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM1–9`、`LPT1–9`）、非法文件名字符、末尾点号/空格、`.try-windows*` 保留前缀以及去日期后超过 120 字符（总长超过 255 字符）的名称；支持 NTFS 上仅修改大小写的两步临时目录安全重命名。
+- **Windows 命名规则校验：** 拒绝 Windows 保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM1–9`、`LPT1–9`）、非法文件名字符、末尾点号/空格、保留名称 `.tri` / `.tri.*` 以及去日期后超过 120 字符（总长超过 255 字符）的名称；支持 NTFS 上仅修改大小写的两步临时目录安全重命名。
 
 </details>
 
@@ -275,19 +275,19 @@ powershell -NoProfile -File .\tests\run.ps1
 
 ### 卸载
 
-关闭所有已加载 `TryWindows` 的 PowerShell 窗口，删除模块安装目录（以及可选的 DLL 缓存）即可：
+关闭所有已加载 `Tri` 的 PowerShell 窗口，删除模块安装目录（以及可选的 DLL 缓存）即可：
 
 ```powershell
 $docs = [Environment]::GetFolderPath('MyDocuments')
-Remove-Item -LiteralPath (Join-Path $docs 'PowerShell\Modules\TryWindows') -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath (Join-Path $docs 'WindowsPowerShell\Modules\TryWindows') -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath "$env:LOCALAPPDATA\TryWindows\cache" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $docs 'PowerShell\Modules\Tri') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $docs 'WindowsPowerShell\Modules\Tri') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\Tri\cache" -Recurse -Force -ErrorAction SilentlyContinue
 ```
 
-你的实验项目目录与 `.try-windows.json` 独立存放，卸载不会影响任何项目数据。
+你的实验项目目录与 `.tri.json` 独立存放，卸载不会影响任何项目数据。
 
 ### 许可证与致谢
 
 本项目基于 [MIT 许可证](LICENSE) 发布。
 
-衷心感谢 **Tobias Lütke（[@tobi](https://github.com/tobi)）** 创作并开源了 [`tobi/try`](https://github.com/tobi/try)。非常喜欢原版的设计理念与交互体验，才有了这份 Windows / PowerShell 原生版本；`TryWindows/Engine.cs` 中的模糊评分思路亦参考自上游 `lib/fuzzy.rb`，原作者版权声明与 MIT 许可全文完整保留于 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+衷心感谢 **Tobias Lütke（[@tobi](https://github.com/tobi)）** 创作并开源了 [`tobi/try`](https://github.com/tobi/try)。非常喜欢原版的设计理念与交互体验，才有了这份 Windows / PowerShell 原生版本；`Tri/Engine.cs` 中的模糊评分思路亦参考自上游 `lib/fuzzy.rb`，原作者版权声明与 MIT 许可全文完整保留于 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

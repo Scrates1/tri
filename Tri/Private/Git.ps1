@@ -1,4 +1,4 @@
-﻿function Invoke-TryGit {
+﻿function Invoke-TriGit {
     param([string[]]$Arguments)
     $gitCommand = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $gitCommand) { throw 'Git is required for clone and worktree. Install Git for Windows first.' }
@@ -6,7 +6,7 @@
     if ($LASTEXITCODE -ne 0) { throw "Git failed with exit code $LASTEXITCODE. The project was not entered." }
 }
 
-function Test-TryGitRepository {
+function Test-TriGitRepository {
     param([Parameter(Mandatory=$true)][string]$Path)
     if (-not [IO.Directory]::Exists($Path)) { return $false }
     $gitCommand = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -24,7 +24,7 @@ function Test-TryGitRepository {
     }
 }
 
-function Get-TryWorktreeGitDir {
+function Get-TriWorktreeGitDir {
     param([Parameter(Mandatory=$true)][string]$ProjectPath)
     try {
         $dotGit = Join-Path $ProjectPath '.git'
@@ -59,7 +59,7 @@ function Get-TryWorktreeGitDir {
     }
 }
 
-function Invoke-TryWorktreePrune {
+function Invoke-TriWorktreePrune {
     param([string]$MainGitDir)
     if ([string]::IsNullOrWhiteSpace($MainGitDir) -or -not [IO.Directory]::Exists($MainGitDir)) { return }
     $gitCommand = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -78,7 +78,7 @@ function Invoke-TryWorktreePrune {
     }
 }
 
-function Move-TryWorktree {
+function Move-TriWorktree {
     param(
         [Parameter(Mandatory=$true)][string]$MainGitDir,
         [Parameter(Mandatory=$true)][string]$SourcePath,
@@ -98,7 +98,7 @@ function Move-TryWorktree {
     }
 }
 
-function Repair-TryWorktree {
+function Repair-TriWorktree {
     param(
         [Parameter(Mandatory=$true)][string]$MainGitDir,
         [Parameter(Mandatory=$true)][string]$WorktreePath,
@@ -139,7 +139,7 @@ function Repair-TryWorktree {
     }
 }
 
-function Get-TryCloneDefaultName {
+function Get-TriCloneDefaultName {
     param([Parameter(Mandatory=$true)][string]$CloneSource)
     if ($CloneSource -match '^(https?|ssh)://') {
         $uri = $null
@@ -169,7 +169,7 @@ function Get-TryCloneDefaultName {
     return $parts[$parts.Count - 1]
 }
 
-function New-TryClone {
+function New-TriClone {
     param([string]$Repository, [string]$Name, [string]$Root)
     if ([string]::IsNullOrWhiteSpace($Repository) -or $Repository.StartsWith('-')) { throw 'Provide a Git URL or local repository path.' }
     $cloneSource = $Repository
@@ -179,20 +179,20 @@ function New-TryClone {
         $pullRequest = $Matches[3]
     }
     if ([string]::IsNullOrWhiteSpace($Name)) {
-        $Name = Get-TryCloneDefaultName -CloneSource $cloneSource
+        $Name = Get-TriCloneDefaultName -CloneSource $cloneSource
     }
-    $destination = Join-Path $Root (Get-TryDatedName $Name)
+    $destination = Join-Path $Root (Get-TriDatedName $Name)
     if (Test-Path -LiteralPath $destination) { throw "Already exists: $destination" }
     [void][IO.Directory]::CreateDirectory($Root)
-    Invoke-TryGit -Arguments @('clone', '--', $cloneSource, $destination)
+    Invoke-TriGit -Arguments @('clone', '--', $cloneSource, $destination)
     if ($pullRequest) {
-        Invoke-TryGit -Arguments @('-C', $destination, 'fetch', 'origin', "refs/pull/$pullRequest/head")
-        Invoke-TryGit -Arguments @('-C', $destination, 'checkout', '--detach', 'FETCH_HEAD')
+        Invoke-TriGit -Arguments @('-C', $destination, 'fetch', 'origin', "refs/pull/$pullRequest/head")
+        Invoke-TriGit -Arguments @('-C', $destination, 'checkout', '--detach', 'FETCH_HEAD')
     }
     return Get-Item -LiteralPath $destination -Force
 }
 
-function New-TryWorktree {
+function New-TriWorktree {
     param([string]$Repository, [string]$Name, [string]$Root)
     if ([string]::IsNullOrWhiteSpace($Repository)) { $Repository = '.' }
     $sourcePath = (Resolve-Path -LiteralPath $Repository -ErrorAction Stop).ProviderPath
@@ -220,10 +220,10 @@ function New-TryWorktree {
         }
         $Name = $derivedName
     }
-    $destination = Join-Path $Root (Get-TryDatedName $Name)
+    $destination = Join-Path $Root (Get-TriDatedName $Name)
     if (Test-Path -LiteralPath $destination) { throw "Already exists: $destination" }
     [void][IO.Directory]::CreateDirectory($Root)
     # Git itself validates the repository and HEAD; never hide a failed worktree operation.
-    Invoke-TryGit -Arguments @('-C', $sourcePath, 'worktree', 'add', '--detach', '--', $destination, 'HEAD')
+    Invoke-TriGit -Arguments @('-C', $sourcePath, 'worktree', 'add', '--detach', '--', $destination, 'HEAD')
     return Get-Item -LiteralPath $destination -Force
 }

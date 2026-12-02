@@ -1,6 +1,6 @@
-﻿function Get-TryRoot {
+﻿function Get-TriRoot {
     param([string]$Path)
-    if ([string]::IsNullOrWhiteSpace($Path)) { $Path = $env:TRY_PATH }
+    if ([string]::IsNullOrWhiteSpace($Path)) { $Path = $env:TRI_PATH }
     if ([string]::IsNullOrWhiteSpace($Path)) { $Path = Join-Path $HOME 'src/tries' }
     $Path = $Path.Trim()
     if ($Path -eq '~') { $Path = $HOME }
@@ -13,12 +13,12 @@
     return $fullPath
 }
 
-function Get-TryGraduateRoot {
+function Get-TriGraduateRoot {
     param([string]$Destination, [string]$Root)
     $target = $Destination
-    if ([string]::IsNullOrWhiteSpace($target)) { $target = $env:TRY_GRADUATE_PATH }
+    if ([string]::IsNullOrWhiteSpace($target)) { $target = $env:TRI_GRADUATE_PATH }
     if ([string]::IsNullOrWhiteSpace($target)) {
-        $resolvedRoot = if ([string]::IsNullOrWhiteSpace($Root)) { Get-TryRoot } else { $Root }
+        $resolvedRoot = if ([string]::IsNullOrWhiteSpace($Root)) { Get-TriRoot } else { $Root }
         $trimmedRoot = $resolvedRoot.Trim().TrimEnd('\', '/')
         $parent = $null
         if ($trimmedRoot -notmatch '^[a-zA-Z]:$') {
@@ -41,7 +41,7 @@ function Get-TryGraduateRoot {
     return $fullPath
 }
 
-function ConvertTo-TryName {
+function ConvertTo-TriName {
     param([Parameter(Mandatory=$true)][string]$Name, [switch]$PreserveSpaces)
     $nameValue = if ($PreserveSpaces) { $Name } else { [regex]::Replace($Name.Trim(), '\s+', '-') }
     if ([string]::IsNullOrWhiteSpace($nameValue) -or $nameValue -in @('.', '..')) { throw 'Give the project a name.' }
@@ -52,23 +52,25 @@ function ConvertTo-TryName {
     if ($nameValue -match '[. ]$' -or $nameValue -match '^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)') {
         throw 'This name is reserved by Windows or ends in a dot.'
     }
-    if ($nameValue.StartsWith('.try-windows', [StringComparison]::OrdinalIgnoreCase)) { throw 'This name is reserved for tri metadata.' }
+    if ($nameValue.Equals('.tri', [StringComparison]::OrdinalIgnoreCase) -or $nameValue.StartsWith('.tri.', [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'This name is reserved for tri metadata.'
+    }
     return $nameValue
 }
 
-function Get-TryDatedName {
+function Get-TriDatedName {
     param([string]$Name)
-    $safeName = ConvertTo-TryName $Name
+    $safeName = ConvertTo-TriName $Name
     if ($safeName -match '^\d{4}-\d{2}-\d{2}-$') { throw 'Provide a project name after the date prefix.' }
     if (($safeName -replace '^\d{4}-\d{2}-\d{2}-','').Length -gt 120) { throw 'Use a project name of at most 120 characters, excluding the date prefix.' }
     if ($safeName -match '^\d{4}-\d{2}-\d{2}-.+') { return $safeName }
     return ('{0}-{1}' -f (Get-Date -Format 'yyyy-MM-dd'), $safeName)
 }
 
-function Read-TryVisits {
+function Read-TriVisits {
     param([string]$Root, [switch]$Strict)
     $visits = @{}
-    $stateFile = Join-Path $Root '.try-windows.json'
+    $stateFile = Join-Path $Root '.tri.json'
     if (-not [IO.File]::Exists($stateFile)) { return $visits }
     try {
         $rawText = $null
@@ -103,18 +105,18 @@ function Read-TryVisits {
     return $visits
 }
 
-function Update-TryVisits {
+function Update-TriVisits {
     param(
         [Parameter(Mandatory=$true)][string]$Root,
         [Parameter(Mandatory=$true)][scriptblock]$Action,
         [switch]$RequireExisting
     )
-    $stateFile = Join-Path $Root '.try-windows.json'
+    $stateFile = Join-Path $Root '.tri.json'
     if ($RequireExisting -and -not [IO.File]::Exists($stateFile)) { return }
     $lockHandle = $null
     $tempFile = $null
     try {
-        $lockFile = Join-Path $Root '.try-windows.lock'
+        $lockFile = Join-Path $Root '.tri.lock'
         for ($attempt = 0; $attempt -lt 20; $attempt++) {
             try {
                 $lockHandle = [IO.File]::Open($lockFile, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
@@ -125,13 +127,13 @@ function Update-TryVisits {
         }
         if ($null -eq $lockHandle) { throw 'Another tri process is updating recent projects.' }
         if ($RequireExisting -and -not [IO.File]::Exists($stateFile)) { return }
-        $visits = Read-TryVisits -Root $Root -Strict
+        $visits = Read-TriVisits -Root $Root -Strict
         $shouldWrite = & $Action $visits
         if ($shouldWrite -is [bool] -and -not $shouldWrite) { return }
         $serialized = @{}
         foreach ($key in $visits.Keys) { $serialized[$key] = $visits[$key].ToString('o') }
         $json = @{ Version = 1; Visits = $serialized } | ConvertTo-Json -Depth 4
-        $tempFile = Join-Path $Root ('.try-windows.' + [guid]::NewGuid().ToString('N') + '.tmp')
+        $tempFile = Join-Path $Root ('.tri.' + [guid]::NewGuid().ToString('N') + '.tmp')
         [IO.File]::WriteAllText($tempFile, $json, (New-Object Text.UTF8Encoding($false)))
         $maxRetries = 5
         for ($attempt = 0; $attempt -le $maxRetries; $attempt++) {
@@ -152,9 +154,9 @@ function Update-TryVisits {
     }
 }
 
-function Save-TryVisit {
+function Save-TriVisit {
     param([string]$Root, [string]$Name)
-    Update-TryVisits -Root $Root -Action {
+    Update-TriVisits -Root $Root -Action {
         param($visits)
         $staleKeys = New-Object 'System.Collections.Generic.List[string]'
         foreach ($key in @($visits.Keys)) {
@@ -170,9 +172,9 @@ function Save-TryVisit {
     }
 }
 
-function Remove-TryVisit {
+function Remove-TriVisit {
     param([string]$Root, [string]$Name)
-    Update-TryVisits -Root $Root -RequireExisting -Action {
+    Update-TriVisits -Root $Root -RequireExisting -Action {
         param($visits)
         if (-not $visits.ContainsKey($Name)) { return $false }
         $visits.Remove($Name)
@@ -180,9 +182,9 @@ function Remove-TryVisit {
     }
 }
 
-function Rename-TryVisit {
+function Rename-TriVisit {
     param([string]$Root, [string]$OldName, [string]$NewName)
-    Update-TryVisits -Root $Root -Action {
+    Update-TriVisits -Root $Root -Action {
         param($visits)
         $timestamp = if ($visits.ContainsKey($OldName)) { $visits[$OldName] } else { [datetime]::UtcNow }
         $visits.Remove($OldName)
@@ -192,7 +194,7 @@ function Rename-TryVisit {
     }
 }
 
-function Get-TryRuntimeTag {
+function Get-TriRuntimeTag {
     $major = [Environment]::Version.Major
     if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') {
         return ('netcore' + $major)
@@ -200,7 +202,7 @@ function Get-TryRuntimeTag {
     return ('netfx' + $major)
 }
 
-function Get-TryEngineHash {
+function Get-TriEngineHash {
     param([Parameter(Mandatory=$true)][string]$SourcePath)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
@@ -212,7 +214,7 @@ function Get-TryEngineHash {
     }
 }
 
-function Build-TryEngineAssembly {
+function Build-TriEngineAssembly {
     param(
         [Parameter(Mandatory=$true)][string]$SourcePath,
         [Parameter(Mandatory=$true)][string]$OutputPath
@@ -242,23 +244,23 @@ function Build-TryEngineAssembly {
     }
 }
 
-function Initialize-TryEngine {
-    if ('TryWindowsV3.Engine' -as [type]) { return }
+function Initialize-TriEngine {
+    if ('TriV1.Engine' -as [type]) { return }
     $engineSource = Join-Path $script:ModuleRoot 'Engine.cs'
-    $runtimeTag = Get-TryRuntimeTag
-    $hash = Get-TryEngineHash -SourcePath $engineSource
-    $dllName = "TryWindows.Engine.$runtimeTag.$hash.dll"
+    $runtimeTag = Get-TriRuntimeTag
+    $hash = Get-TriEngineHash -SourcePath $engineSource
+    $dllName = "Tri.Engine.$runtimeTag.$hash.dll"
 
     $bundledDll = Join-Path $script:ModuleRoot "bin/$dllName"
     $localAppData = [Environment]::GetFolderPath('LocalApplicationData')
-    $cacheDir = if ($localAppData) { Join-Path $localAppData 'TryWindows/cache' } else { '' }
+    $cacheDir = if ($localAppData) { Join-Path $localAppData 'Tri/cache' } else { '' }
     $cacheDll = if ($cacheDir) { Join-Path $cacheDir $dllName } else { '' }
 
     foreach ($candidate in @($bundledDll, $cacheDll)) {
         if (-not $candidate -or -not [IO.File]::Exists($candidate)) { continue }
         try {
             [void][System.Reflection.Assembly]::LoadFrom($candidate)
-            if ('TryWindowsV3.Engine' -as [type]) { return }
+            if ('TriV1.Engine' -as [type]) { return }
         } catch {
             # Ignore corrupt or incompatible cached assembly and fall through to recompile.
         }
@@ -266,16 +268,16 @@ function Initialize-TryEngine {
 
     if ($cacheDll) {
         try {
-            Build-TryEngineAssembly -SourcePath $engineSource -OutputPath $cacheDll
+            Build-TriEngineAssembly -SourcePath $engineSource -OutputPath $cacheDll
             try {
-                foreach ($oldFile in [IO.Directory]::GetFiles($cacheDir, "TryWindows.Engine.$runtimeTag.*.dll")) {
+                foreach ($oldFile in [IO.Directory]::GetFiles($cacheDir, "Tri.Engine.$runtimeTag.*.dll")) {
                     if ([IO.Path]::GetFileName($oldFile) -ne $dllName) {
                         try { [IO.File]::Delete($oldFile) } catch {}
                     }
                 }
             } catch {}
             [void][System.Reflection.Assembly]::LoadFrom($cacheDll)
-            if ('TryWindowsV3.Engine' -as [type]) { return }
+            if ('TriV1.Engine' -as [type]) { return }
         } catch {
             # Fall back to in-memory compilation if cache directory is read-only or restricted.
         }

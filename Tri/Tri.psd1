@@ -1,11 +1,11 @@
 ﻿@{
-    RootModule = 'TryWindows.psm1'
+    RootModule = 'Tri.psm1'
     ModuleVersion = '1.2.0'
     GUID = '532cb13f-16c1-4602-9e9b-a28a2027860d'
     Author = 'Scrates1'
     Description = 'Native PowerShell experiment directories, inspired by tobi/try.'
     PowerShellVersion = '5.1'
-    FunctionsToExport = @('tri', 'Get-TryProject', 'New-TryProject', 'Enter-TryProject', 'Remove-TryProject', 'Rename-TryProject', 'Move-TryProject', 'Import-TryProject')
+    FunctionsToExport = @('tri', 'Get-TriProject', 'New-TriProject', 'Enter-TriProject', 'Remove-TriProject', 'Rename-TriProject', 'Move-TriProject', 'Import-TriProject')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()

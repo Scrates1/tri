@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Grapheme-aware inline cursor editing (`LineBuffer`) in the interactive TUI search, rename, and graduate prompts, with full cursor movement and Unicode cluster handling.
 - Vim-style list navigation (`Ctrl-J` / `Ctrl-K`) alongside arrow keys in the interactive picker.
 - Multi-mark batch deletion (`Ctrl-D`) allowing multiple experiment directories to be marked and deleted together with confirmation.
-- Project graduation workflow via `Ctrl-G`, `tri graduate`, and `Move-TryProject` to promote experiments out of `TRY_PATH` into permanent locations.
-- Project migration workflow via `tri migrate` and `Import-TryProject` to import existing directories into `TRY_PATH` with date-prefix handling.
+- Project graduation workflow via `Ctrl-G`, `tri graduate`, and `Move-TriProject` to promote experiments out of `TRI_PATH` into permanent locations.
+- Project migration workflow via `tri migrate` and `Import-TriProject` to import existing directories into `TRI_PATH` with date-prefix handling.
 - `tri .` non-Git fallback so directories outside a Git repository can still be handled cleanly.
 - Full Git linked worktree lifecycle management: automatic worktree pruning on delete and bidirectional `.git` link preservation on rename, graduate, and migrate.
 - Cross-volume `MoveDirectorySafe` helper in C# `Engine` for safe directory moves across drives/volumes.
@@ -36,6 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Initial native Windows PowerShell 5.1 and PowerShell 7 implementation inspired by `tobi/try`.
-- Core `tri` CLI and exported functions (`Get-TryProject`, `New-TryProject`, `Enter-TryProject`, `Remove-TryProject`, `Rename-TryProject`) with interactive TUI picker, Git clone/worktree support, and zero-config module installation via `install.ps1`.
+- Core `tri` CLI and exported functions (`Get-TriProject`, `New-TriProject`, `Enter-TriProject`, `Remove-TriProject`, `Rename-TriProject`) with interactive TUI picker, Git clone/worktree support, and zero-config module installation via `install.ps1`.
 
 [1.2.0]: https://github.com/Scrates1/tri/releases/tag/v1.2.0

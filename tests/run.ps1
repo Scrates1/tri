@@ -2,19 +2,19 @@
 param()
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
-$moduleManifest = Join-Path $PSScriptRoot '../TryWindows/TryWindows.psd1'
+$moduleManifest = Join-Path $PSScriptRoot '../Tri/Tri.psd1'
 Import-Module $moduleManifest -Force
 $script:Passed = 0
 $script:Failed = 0
 $originalLocation = Get-Location
 $originalProcessDir = [Environment]::CurrentDirectory
-$originalTryPath = $env:TRY_PATH
-$originalTryGraduatePath = $env:TRY_GRADUATE_PATH
+$originalTriPath = $env:TRI_PATH
+$originalTriGraduatePath = $env:TRI_GRADUATE_PATH
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('tri-tests-' + [guid]::NewGuid().ToString('N'))
 $root = Join-Path $scratch "projects [test] O'Brien 中文"
 [void][IO.Directory]::CreateDirectory($root)
-$env:TRY_PATH = $root
-$env:TRY_GRADUATE_PATH = $null
+$env:TRI_PATH = $root
+$env:TRI_GRADUATE_PATH = $null
 
 function Assert-True { param([bool]$Condition, [string]$Message); if (-not $Condition) { throw $Message } }
 function Assert-Equal { param($Actual, $Expected); if ($Actual -ne $Expected) { throw "Expected <$Expected>, got <$Actual>." } }
@@ -45,8 +45,8 @@ function Check {
     finally {
         Set-Location -LiteralPath $originalLocation.Path
         [Environment]::CurrentDirectory = $originalProcessDir
-        $env:TRY_PATH = $root
-        $env:TRY_GRADUATE_PATH = $null
+        $env:TRI_PATH = $root
+        $env:TRI_GRADUATE_PATH = $null
     }
 }
 
@@ -70,31 +70,31 @@ try {
     Check 'new enters the caller directory and normalizes spaces' {
         tri new redis experiment
         Assert-Equal (Split-Path -Leaf (Get-Location).Path) ((Get-Date -Format 'yyyy-MM-dd') + '-redis-experiment')
-        Assert-True (Test-Path -LiteralPath (Join-Path $root '.try-windows.json')) 'Visit metadata missing.'
+        Assert-True (Test-Path -LiteralPath (Join-Path $root '.tri.json')) 'Visit metadata missing.'
     }
     Check 'duplicate creation preserves existing files' {
-        $project = @(Get-TryProject redis)[0]
+        $project = @(Get-TriProject redis)[0]
         [IO.File]::WriteAllText((Join-Path $project.Path 'keep.txt'), 'keep')
         Assert-Throws { tri new redis experiment } '*Already exists*'
         Assert-Equal ([IO.File]::ReadAllText((Join-Path $project.Path 'keep.txt'))) 'keep'
     }
     Check 'date-prefixed names are not double-prefixed' {
-        $project = New-TryProject '2020-01-02-prior'
+        $project = New-TriProject '2020-01-02-prior'
         Assert-Equal $project.Name '2020-01-02-prior'
     }
     Check 'date prefixes do not invalidate long project names' {
         $name = 'x' * 110
-        $project = New-TryProject $name
-        Enter-TryProject $project.Name
+        $project = New-TriProject $name
+        Enter-TriProject $project.Name
         Assert-Equal (Split-Path -Leaf (Get-Location).Path).Length 121
-        Assert-Throws { New-TryProject ('x' * 121) } '*at most 120*'
+        Assert-Throws { New-TriProject ('x' * 121) } '*at most 120*'
     }
     Check 'Chinese, wildcard characters, apostrophes and metacharacters stay literal' {
         $name = '中文 [demo] O''Brien;$(write-host-owned)'
-        $project = New-TryProject $name
-        Enter-TryProject $project.Name
+        $project = New-TriProject $name
+        Enter-TriProject $project.Name
         Assert-Equal (Get-Location).Path $project.FullName
-        Assert-Equal @(Get-TryProject '中文').Count 1
+        Assert-Equal @(Get-TriProject '中文').Count 1
     }
     Check 'existing project names with spaces remain accessible' {
         $name = '2020-01-01-existing project'
@@ -115,8 +115,8 @@ try {
         Assert-True ((Get-Location).Path.EndsWith('-redis-experiment')) 'Spaced query missed the project.'
     }
     Check 'exact name wins over unrelated recency' {
-        New-TryProject 'api' | Out-Null
-        New-TryProject 'application' | Out-Null
+        New-TriProject 'api' | Out-Null
+        New-TriProject 'application' | Out-Null
         tri cd api -NonInteractive
         Assert-True ((Get-Location).Path.EndsWith('-api')) 'Exact match lost.'
     }
@@ -124,30 +124,30 @@ try {
         Assert-Throws { tri cd ap -NonInteractive } '*More than one*'
     }
     Check 'scripted missing selection never creates a project' {
-        $before = @(Get-TryProject).Count
+        $before = @(Get-TriProject).Count
         Assert-Throws { tri nothing-matches-xyz -NonInteractive } '*No matching*'
-        Assert-Equal @(Get-TryProject).Count $before
+        Assert-Equal @(Get-TriProject).Count $before
     }
     Check 'unsafe Windows names and traversal are rejected' {
         foreach ($name in @('..','../escape','a\b','C:\escape','bad:name','CON','LPT1.txt','trailing.','a*','a?','a|b','a"b')) {
-            Assert-Throws { New-TryProject -Name $name }
+            Assert-Throws { New-TriProject -Name $name }
         }
-        Assert-Throws { Enter-TryProject '..' }
+        Assert-Throws { Enter-TriProject '..' }
     }
     Check 'metadata stays valid across visits and preserves prior entries' {
         tri cd redis -NonInteractive
         tri cd api -NonInteractive
-        $state = [IO.File]::ReadAllText((Join-Path $root '.try-windows.json')) | ConvertFrom-Json
+        $state = [IO.File]::ReadAllText((Join-Path $root '.tri.json')) | ConvertFrom-Json
         Assert-Equal $state.Version 1
         Assert-True (@($state.Visits.PSObject.Properties).Count -ge 3) 'Prior visits were lost.'
-        Assert-True ((Get-TryProject | Select-Object -First 1).Name.EndsWith('-api')) 'Recent visit was not sorted first.'
+        Assert-True ((Get-TriProject | Select-Object -First 1).Name.EndsWith('-api')) 'Recent visit was not sorted first.'
     }
     Check 'corrupt metadata is preserved while navigation still works' {
         $badRoot = Join-Path $scratch 'bad-metadata'
-        $project = New-TryProject example -Path $badRoot
-        $statePath = Join-Path $badRoot '.try-windows.json'
+        $project = New-TriProject example -Path $badRoot
+        $statePath = Join-Path $badRoot '.tri.json'
         [IO.File]::WriteAllText($statePath, '{broken')
-        Enter-TryProject $project.Name -Path $badRoot -WarningAction SilentlyContinue
+        Enter-TriProject $project.Name -Path $badRoot -WarningAction SilentlyContinue
         Assert-Equal (Get-Location).Path $project.FullName
         Assert-Equal ([IO.File]::ReadAllText($statePath)) '{broken'
     }
@@ -155,30 +155,30 @@ try {
         $otherRoot = Join-Path $scratch 'other'
         tri new elsewhere -Path $otherRoot
         Assert-Equal (Split-Path -Parent (Get-Location).Path) $otherRoot
-        Assert-Equal $env:TRY_PATH $root
+        Assert-Equal $env:TRI_PATH $root
     }
     Check 'recent sorting does not modify project directory timestamps' {
-        $project = @(Get-TryProject redis)[0]
+        $project = @(Get-TriProject redis)[0]
         $old = [datetime]::Parse('2020-01-01T00:00:00Z', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)
         [IO.Directory]::SetLastWriteTimeUtc($project.Path, $old)
-        Enter-TryProject $project.Name
+        Enter-TriProject $project.Name
         Assert-Equal ([IO.Directory]::GetLastWriteTimeUtc($project.Path)) $old
     }
     Check 'Unicode display widths' {
-        Assert-Equal ([TryWindowsV3.Engine]::DisplayWidth('中文')) 4
-        Assert-Equal ([TryWindowsV3.Engine]::DisplayWidth('hello')) 5
-        Assert-Equal ([TryWindowsV3.Engine]::DisplayWidth("e$([char]0x301)")) 1
+        Assert-Equal ([TriV1.Engine]::DisplayWidth('中文')) 4
+        Assert-Equal ([TriV1.Engine]::DisplayWidth('hello')) 5
+        Assert-Equal ([TriV1.Engine]::DisplayWidth("e$([char]0x301)")) 1
     }
     Check '5000 projects can be ranked without invoking filesystem commands' {
-        $items = New-Object 'System.Collections.Generic.List[TryWindowsV3.Item]'
+        $items = New-Object 'System.Collections.Generic.List[TriV1.Item]'
         for ($i = 0; $i -lt 5000; $i++) {
-            $item = New-Object TryWindowsV3.Item
+            $item = New-Object TriV1.Item
             $item.Name = "2020-01-01-project-$i"
             $item.LastUsed = [datetime]::UtcNow
             $items.Add($item)
         }
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        $ranked = [TryWindowsV3.Engine]::Rank($items.ToArray(), 'prj')
+        $ranked = [TriV1.Engine]::Rank($items.ToArray(), 'prj')
         $watch.Stop()
         Assert-Equal $ranked.Length 5000
         Assert-True ($watch.ElapsedMilliseconds -lt 2000) "Ranking took $($watch.ElapsedMilliseconds) ms."
@@ -210,27 +210,27 @@ try {
 
     Check 'non-greedy fuzzy scoring and MatchedIndices' {
         $stamp = [datetime]::UtcNow
-        $a = New-Object TryWindowsV3.Item
+        $a = New-Object TriV1.Item
         $a.Name = '2026-01-01-a-very-long-experiment-api'
         $a.LastUsed = $stamp
-        $x = New-Object TryWindowsV3.Item
+        $x = New-Object TriV1.Item
         $x.Name = '2026-01-01-x-very-long-experiment-api'
         $x.LastUsed = $stamp
 
-        $ranked = [TryWindowsV3.Engine]::Rank(@($a, $x), 'api')
+        $ranked = [TriV1.Engine]::Rank(@($a, $x), 'api')
         Assert-Equal $ranked.Length 2
         Assert-ArrayEqual $ranked[0].MatchedIndices @(34, 35, 36)
         Assert-ArrayEqual $ranked[1].MatchedIndices @(34, 35, 36)
         Assert-True ([math]::Abs($ranked[0].Score - $ranked[1].Score) -lt 1e-9) "Expected equal scores, got $($ranked[0].Score) vs $($ranked[1].Score)."
 
-        $spaced = New-Object TryWindowsV3.Item
+        $spaced = New-Object TriV1.Item
         $spaced.Name = '2026-01-01-foo  bar'
         $spaced.LastUsed = $stamp
-        $spacedRanked = [TryWindowsV3.Engine]::Rank(@($spaced), 'foo bar')
+        $spacedRanked = [TriV1.Engine]::Rank(@($spaced), 'foo bar')
         Assert-Equal $spacedRanked.Length 1
         Assert-ArrayEqual $spacedRanked[0].MatchedIndices @(11, 12, 13, 14, 16, 17, 18)
 
-        $emptyRanked = [TryWindowsV3.Engine]::Rank(@($spaced), '')
+        $emptyRanked = [TriV1.Engine]::Rank(@($spaced), '')
         Assert-Equal $emptyRanked.Length 1
         Assert-True ($null -ne $emptyRanked[0].MatchedIndices) 'MatchedIndices should not be null for empty query.'
         Assert-Equal $emptyRanked[0].MatchedIndices.Length 0
@@ -245,7 +245,7 @@ try {
     }
 
     Check 'precompiled engine DLL cache and fresh subprocess load' {
-        $moduleDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../TryWindows'))
+        $moduleDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../Tri'))
         $engineSource = Join-Path $moduleDir 'Engine.cs'
         $sha = [System.Security.Cryptography.SHA256]::Create()
         try {
@@ -256,20 +256,20 @@ try {
         $major = [Environment]::Version.Major
         $runtimeTag = if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') { "netcore$major" } else { "netfx$major" }
         Assert-True ($runtimeTag -match '^(netcore|netfx)\d+$') "Unexpected runtime tag format: $runtimeTag"
-        $dllName = "TryWindows.Engine.$runtimeTag.$hash.dll"
+        $dllName = "Tri.Engine.$runtimeTag.$hash.dll"
         $bundledDll = Join-Path $moduleDir "bin\$dllName"
-        $cacheDll = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "TryWindows\cache\$dllName"
+        $cacheDll = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "Tri\cache\$dllName"
 
         $foundOnDisk = [IO.File]::Exists($bundledDll) -or [IO.File]::Exists($cacheDll)
         Assert-True $foundOnDisk "Expected precompiled DLL '$dllName' in '$bundledDll' or '$cacheDll'."
 
-        $loadedLoc = [TryWindowsV3.Engine].Assembly.Location
+        $loadedLoc = [TriV1.Engine].Assembly.Location
         Assert-True (-not [string]::IsNullOrWhiteSpace($loadedLoc)) 'Engine assembly was not loaded from disk.'
         Assert-Equal ([IO.Path]::GetFileName($loadedLoc).ToLowerInvariant()) $dllName.ToLowerInvariant()
 
         $hostExe = (Get-Process -Id $PID).MainModule.FileName
         $resolvedManifest = [IO.Path]::GetFullPath($moduleManifest)
-        $subCmd = "& { `$ErrorActionPreference='Stop'; Import-Module '$($resolvedManifest.Replace("'", "''"))' -Force; Get-TryProject -Path '$($root.Replace("'", "''"))' | Out-Null; [TryWindowsV3.Engine].Assembly.Location }"
+        $subCmd = "& { `$ErrorActionPreference='Stop'; Import-Module '$($resolvedManifest.Replace("'", "''"))' -Force; Get-TriProject -Path '$($root.Replace("'", "''"))' | Out-Null; [TriV1.Engine].Assembly.Location }"
         $subOut = @(& $hostExe -NoProfile -Command $subCmd)
         Assert-Equal $LASTEXITCODE 0
         $subLoc = ($subOut | Select-Object -Last 1).Trim()
@@ -277,50 +277,50 @@ try {
         Assert-Equal ([IO.Path]::GetFileName($subLoc).ToLowerInvariant()) $dllName.ToLowerInvariant()
     }
 
-    Check 'Remove-TryProject, tri rm and tri delete' {
+    Check 'Remove-TriProject, tri rm and tri delete' {
         $rmRoot = Join-Path $scratch 'remove-root'
-        $keep = New-TryProject '2026-01-01-keep' -Path $rmRoot
-        $viaRm = New-TryProject '2026-01-02-via-rm' -Path $rmRoot
-        $viaDel = New-TryProject '2026-01-03-via-del' -Path $rmRoot
-        Enter-TryProject $keep.Name -Path $rmRoot
-        Enter-TryProject $viaRm.Name -Path $rmRoot
-        Enter-TryProject $viaDel.Name -Path $rmRoot
+        $keep = New-TriProject '2026-01-01-keep' -Path $rmRoot
+        $viaRm = New-TriProject '2026-01-02-via-rm' -Path $rmRoot
+        $viaDel = New-TriProject '2026-01-03-via-del' -Path $rmRoot
+        Enter-TriProject $keep.Name -Path $rmRoot
+        Enter-TriProject $viaRm.Name -Path $rmRoot
+        Enter-TriProject $viaDel.Name -Path $rmRoot
         Set-Location -LiteralPath $originalLocation.Path
 
         # -WhatIf leaves directory intact
-        Remove-TryProject -Name $viaRm.Name -Path $rmRoot -WhatIf
+        Remove-TriProject -Name $viaRm.Name -Path $rmRoot -WhatIf
         Assert-True (Test-Path -LiteralPath $viaRm.FullName) '-WhatIf deleted the project.'
 
         # tri rm deletes directory and removes visit entry
         tri rm $viaRm.Name -Path $rmRoot
         Assert-True (-not (Test-Path -LiteralPath $viaRm.FullName)) 'tri rm did not delete directory.'
-        $state = [IO.File]::ReadAllText((Join-Path $rmRoot '.try-windows.json')) | ConvertFrom-Json
+        $state = [IO.File]::ReadAllText((Join-Path $rmRoot '.tri.json')) | ConvertFrom-Json
         $keys = @($state.Visits.PSObject.Properties | ForEach-Object { $_.Name })
-        Assert-True ($keys -notcontains $viaRm.Name) 'Removed project still in .try-windows.json.'
-        Assert-True ($keys -contains $keep.Name) 'Surviving project missing from .try-windows.json.'
+        Assert-True ($keys -notcontains $viaRm.Name) 'Removed project still in .tri.json.'
+        Assert-True ($keys -contains $keep.Name) 'Surviving project missing from .tri.json.'
 
         # tri delete works identically
         tri delete $viaDel.Name -Path $rmRoot
         Assert-True (-not (Test-Path -LiteralPath $viaDel.FullName)) 'tri delete did not delete directory.'
-        $state = [IO.File]::ReadAllText((Join-Path $rmRoot '.try-windows.json')) | ConvertFrom-Json
+        $state = [IO.File]::ReadAllText((Join-Path $rmRoot '.tri.json')) | ConvertFrom-Json
         $keys = @($state.Visits.PSObject.Properties | ForEach-Object { $_.Name })
-        Assert-True ($keys -notcontains $viaDel.Name) 'Deleted project still in .try-windows.json.'
+        Assert-True ($keys -notcontains $viaDel.Name) 'Deleted project still in .tri.json.'
 
         # Delete when both PowerShell CWD and process CWD are inside a subdirectory of the project
-        $inside = New-TryProject '2026-01-04-inside-cwd' -Path $rmRoot
+        $inside = New-TriProject '2026-01-04-inside-cwd' -Path $rmRoot
         $nested = Join-Path $inside.FullName 'sub\deep'
         [void][IO.Directory]::CreateDirectory($nested)
         Set-Location -LiteralPath $nested
         [Environment]::CurrentDirectory = $nested
-        Remove-TryProject -Name $inside.Name -Path $rmRoot
+        Remove-TriProject -Name $inside.Name -Path $rmRoot
         Assert-True (-not (Test-Path -LiteralPath $inside.FullName)) 'Failed to delete project while CWD was inside it.'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($rmRoot).TrimEnd('\'))
         Assert-Equal ([IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\')) ([IO.Path]::GetFullPath($rmRoot).TrimEnd('\'))
 
         # Reject traversal, missing project, and empty usage
-        Assert-Throws { Remove-TryProject -Name '..' -Path $rmRoot }
-        Assert-Throws { Remove-TryProject -Name '../escape' -Path $rmRoot }
-        Assert-Throws { Remove-TryProject -Name '2020-01-01-missing' -Path $rmRoot } '*does not exist*'
+        Assert-Throws { Remove-TriProject -Name '..' -Path $rmRoot }
+        Assert-Throws { Remove-TriProject -Name '../escape' -Path $rmRoot }
+        Assert-Throws { Remove-TriProject -Name '2020-01-01-missing' -Path $rmRoot } '*does not exist*'
         Assert-Throws { tri rm -Path $rmRoot } '*Usage*'
 
         # Junction deletion removes ONLY the junction, preserving external target contents
@@ -338,14 +338,14 @@ try {
         Assert-Equal ([IO.File]::ReadAllText($preciousFile)) 'do-not-delete'
     }
 
-    Check 'Rename-TryProject, tri mv and tri rename' {
+    Check 'Rename-TriProject, tri mv and tri rename' {
         $mvRoot = Join-Path $scratch 'rename-root'
-        $prior = New-TryProject '2020-01-02-prior' -Path $mvRoot
+        $prior = New-TriProject '2020-01-02-prior' -Path $mvRoot
         [IO.File]::WriteAllText((Join-Path $prior.FullName 'marker.txt'), 'kept')
-        Enter-TryProject $prior.Name -Path $mvRoot
+        Enter-TriProject $prior.Name -Path $mvRoot
         Set-Location -LiteralPath $originalLocation.Path
 
-        $beforeState = [IO.File]::ReadAllText((Join-Path $mvRoot '.try-windows.json')) | ConvertFrom-Json
+        $beforeState = [IO.File]::ReadAllText((Join-Path $mvRoot '.tri.json')) | ConvertFrom-Json
         $originalStamp = $beforeState.Visits.'2020-01-02-prior'
         Assert-True ($null -ne $originalStamp) 'Expected visit timestamp before rename.'
 
@@ -355,10 +355,10 @@ try {
         Assert-True (Test-Path -LiteralPath $renamedPath) 'Renamed directory missing.'
         Assert-True (-not (Test-Path -LiteralPath $prior.FullName)) 'Old directory still exists.'
         Assert-Equal ([IO.File]::ReadAllText((Join-Path $renamedPath 'marker.txt'))) 'kept'
-        $afterState = [IO.File]::ReadAllText((Join-Path $mvRoot '.try-windows.json')) | ConvertFrom-Json
+        $afterState = [IO.File]::ReadAllText((Join-Path $mvRoot '.tri.json')) | ConvertFrom-Json
         $afterKeys = @($afterState.Visits.PSObject.Properties | ForEach-Object { $_.Name })
-        Assert-True ($afterKeys -contains '2020-01-02-renamed') 'New key missing from .try-windows.json.'
-        Assert-True ($afterKeys -notcontains '2020-01-02-prior') 'Old key remained in .try-windows.json.'
+        Assert-True ($afterKeys -contains '2020-01-02-renamed') 'New key missing from .tri.json.'
+        Assert-True ($afterKeys -notcontains '2020-01-02-prior') 'Old key remained in .tri.json.'
         Assert-Equal $afterState.Visits.'2020-01-02-renamed' $originalStamp
 
         # Explicit date prefix respected
@@ -366,13 +366,13 @@ try {
         $explicitPath = Join-Path $mvRoot '2025-06-15-explicit'
         Assert-True (Test-Path -LiteralPath $explicitPath) 'Explicit date rename failed.'
         Assert-True (-not (Test-Path -LiteralPath $renamedPath)) 'Previous directory remained after explicit rename.'
-        $explicitState = [IO.File]::ReadAllText((Join-Path $mvRoot '.try-windows.json')) | ConvertFrom-Json
+        $explicitState = [IO.File]::ReadAllText((Join-Path $mvRoot '.tri.json')) | ConvertFrom-Json
         Assert-Equal $explicitState.Visits.'2025-06-15-explicit' $originalStamp
 
         # Rename while CWD (PS and Win32) is directly inside the project
         Set-Location -LiteralPath $explicitPath
         [Environment]::CurrentDirectory = $explicitPath
-        $movedRootRes = Rename-TryProject -Name '2025-06-15-explicit' -NewName 'moved-self' -Path $mvRoot
+        $movedRootRes = Rename-TriProject -Name '2025-06-15-explicit' -NewName 'moved-self' -Path $mvRoot
         $movedSelfPath = Join-Path $mvRoot '2025-06-15-moved-self'
         Assert-Equal $movedRootRes.Name '2025-06-15-moved-self'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($movedSelfPath).TrimEnd('\'))
@@ -383,7 +383,7 @@ try {
         [void][IO.Directory]::CreateDirectory($nestedSub)
         Set-Location -LiteralPath $nestedSub
         [Environment]::CurrentDirectory = $nestedSub
-        Rename-TryProject -Name '2025-06-15-moved-self' -NewName 'moved-sub' -Path $mvRoot | Out-Null
+        Rename-TriProject -Name '2025-06-15-moved-self' -NewName 'moved-sub' -Path $mvRoot | Out-Null
         $expectedNested = Join-Path $mvRoot '2025-06-15-moved-sub\sub\leaf'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedNested).TrimEnd('\'))
         Assert-Equal ([IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedNested).TrimEnd('\'))
@@ -391,46 +391,46 @@ try {
         [Environment]::CurrentDirectory = $originalProcessDir
 
         # Case-only rename on Windows
-        $demo = New-TryProject '2020-01-02-demo' -Path $mvRoot
-        Enter-TryProject $demo.Name -Path $mvRoot
+        $demo = New-TriProject '2020-01-02-demo' -Path $mvRoot
+        Enter-TriProject $demo.Name -Path $mvRoot
         Set-Location -LiteralPath $originalLocation.Path
-        Rename-TryProject -Name '2020-01-02-demo' -NewName '2020-01-02-Demo' -Path $mvRoot | Out-Null
+        Rename-TriProject -Name '2020-01-02-demo' -NewName '2020-01-02-Demo' -Path $mvRoot | Out-Null
         $diskNames = @(Get-ChildItem -LiteralPath $mvRoot -Directory | ForEach-Object { $_.Name })
         Assert-True ($diskNames -ccontains '2020-01-02-Demo') "Case-only rename did not update directory casing on disk. Found: $($diskNames -join ', ')"
-        $caseState = [IO.File]::ReadAllText((Join-Path $mvRoot '.try-windows.json')) | ConvertFrom-Json
+        $caseState = [IO.File]::ReadAllText((Join-Path $mvRoot '.tri.json')) | ConvertFrom-Json
         $caseKeys = @($caseState.Visits.PSObject.Properties | ForEach-Object { $_.Name })
         Assert-True ($caseKeys -ccontains '2020-01-02-Demo') 'Case-only rename did not update visit key casing.'
         Assert-True (-not ($caseKeys -ccontains '2020-01-02-demo')) 'Old lowercase visit key remained after case-only rename.'
 
         # Rejections: identical name, collision, invalid chars, >120 chars after date prefix, missing source
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName '2020-01-02-Demo' -Path $mvRoot } '*must be different*'
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName 'Demo' -Path $mvRoot } '*must be different*'
-        New-TryProject '2020-01-02-collision' -Path $mvRoot | Out-Null
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName 'collision' -Path $mvRoot } '*Already exists*'
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName '2020-01-02-Demo' -Path $mvRoot } '*must be different*'
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName 'Demo' -Path $mvRoot } '*must be different*'
+        New-TriProject '2020-01-02-collision' -Path $mvRoot | Out-Null
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName 'collision' -Path $mvRoot } '*Already exists*'
         foreach ($bad in @('bad:name', '../escape', 'a/b', 'CON', 'trailing.', 'a*b')) {
-            Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName $bad -Path $mvRoot }
+            Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName $bad -Path $mvRoot }
         }
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName ('z' * 121) -Path $mvRoot } '*at most 120*'
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-Demo' -NewName ('2020-01-02-' + ('z' * 121)) -Path $mvRoot } '*at most 120*'
-        Assert-Throws { Rename-TryProject -Name '2020-01-02-missing' -NewName 'anything' -Path $mvRoot } '*does not exist*'
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName ('z' * 121) -Path $mvRoot } '*at most 120*'
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-Demo' -NewName ('2020-01-02-' + ('z' * 121)) -Path $mvRoot } '*at most 120*'
+        Assert-Throws { Rename-TriProject -Name '2020-01-02-missing' -NewName 'anything' -Path $mvRoot } '*does not exist*'
     }
 
     Check 'stale visit pruning removes deleted directories while preserving live projects' {
         $pruneRoot = Join-Path $scratch 'prune-root'
-        $alpha = New-TryProject '2026-01-01-alpha' -Path $pruneRoot
-        $beta = New-TryProject '2026-01-02-beta' -Path $pruneRoot
-        $gamma = New-TryProject '2026-01-03-gamma' -Path $pruneRoot
-        Enter-TryProject $alpha.Name -Path $pruneRoot
-        Enter-TryProject $beta.Name -Path $pruneRoot
-        Enter-TryProject $gamma.Name -Path $pruneRoot
+        $alpha = New-TriProject '2026-01-01-alpha' -Path $pruneRoot
+        $beta = New-TriProject '2026-01-02-beta' -Path $pruneRoot
+        $gamma = New-TriProject '2026-01-03-gamma' -Path $pruneRoot
+        Enter-TriProject $alpha.Name -Path $pruneRoot
+        Enter-TriProject $beta.Name -Path $pruneRoot
+        Enter-TriProject $gamma.Name -Path $pruneRoot
         Set-Location -LiteralPath $originalLocation.Path
 
-        # Manually remove beta on disk without going through Remove-TryProject
+        # Manually remove beta on disk without going through Remove-TriProject
         Remove-Item -LiteralPath $beta.FullName -Recurse -Force
 
         # Entering another project triggers stale visit pruning
-        Enter-TryProject $alpha.Name -Path $pruneRoot
-        $state = [IO.File]::ReadAllText((Join-Path $pruneRoot '.try-windows.json')) | ConvertFrom-Json
+        Enter-TriProject $alpha.Name -Path $pruneRoot
+        $state = [IO.File]::ReadAllText((Join-Path $pruneRoot '.tri.json')) | ConvertFrom-Json
         $keys = @($state.Visits.PSObject.Properties | ForEach-Object { $_.Name })
         Assert-True ($keys -notcontains $beta.Name) 'Stale entry for deleted project was not pruned.'
         Assert-True ($keys -contains $alpha.Name) 'Entered project missing from visits.'
@@ -439,7 +439,7 @@ try {
 
     Check '-- separator escapes leading-dash names and prevents parameter hijacking' {
         $dashRoot = Join-Path $scratch 'dash-root'
-        $env:TRY_PATH = $dashRoot
+        $env:TRI_PATH = $dashRoot
         $today = Get-Date -Format 'yyyy-MM-dd'
 
         tri new -- -leading-dash
@@ -474,25 +474,25 @@ try {
         Assert-Equal (Split-Path -Leaf (Get-Location).Path) "$today-my-repo-root"
         Assert-True (Test-Path -LiteralPath (Join-Path (Get-Location).Path '.git') -PathType Leaf) 'Subdirectory tri . did not create a linked worktree.'
 
-        # Unit test Get-TryCloneDefaultName offline via module scope
-        $mod = Get-Module TryWindows
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'https://github.com/owner/repo.git' }) 'owner-repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'https://github.com/owner/repo' }) 'owner-repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'https://example.com/repo.git' }) 'repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'https://example.com/repo/' }) 'repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'git@github.com:owner/repo.git' }) 'owner-repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'git@example.com:repo.git' }) 'repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'ssh://git@example.com/repo.git' }) 'repo'
-        Assert-Equal (& $mod { Get-TryCloneDefaultName -CloneSource 'ssh://git@example.com/org/team/repo.git' }) 'team-repo'
+        # Unit test Get-TriCloneDefaultName offline via module scope
+        $mod = Get-Module Tri
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'https://github.com/owner/repo.git' }) 'owner-repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'https://github.com/owner/repo' }) 'owner-repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'https://example.com/repo.git' }) 'repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'https://example.com/repo/' }) 'repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'git@github.com:owner/repo.git' }) 'owner-repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'git@example.com:repo.git' }) 'repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'ssh://git@example.com/repo.git' }) 'repo'
+        Assert-Equal (& $mod { Get-TriCloneDefaultName -CloneSource 'ssh://git@example.com/org/team/repo.git' }) 'team-repo'
 
-        # Verify New-TryClone GitHub PR URL parsing (/files, query, fragment) offline by stubbing Invoke-TryGit
-        $origGit = & $mod { (Get-Command Invoke-TryGit -CommandType Function).ScriptBlock }
+        # Verify New-TriClone GitHub PR URL parsing (/files, query, fragment) offline by stubbing Invoke-TriGit
+        $origGit = & $mod { (Get-Command Invoke-TriGit -CommandType Function).ScriptBlock }
         $gitCalls = New-Object 'System.Collections.Generic.List[object]'
         try {
             & $mod {
                 param($calls)
                 $script:__TestGitCalls = $calls
-                function script:Invoke-TryGit {
+                function script:Invoke-TriGit {
                     param([string[]]$Arguments)
                     $script:__TestGitCalls.Add($Arguments)
                     if ($Arguments.Count -ge 4 -and $Arguments[0] -eq 'clone') {
@@ -501,7 +501,7 @@ try {
                 }
             } $gitCalls
 
-            $prItem = & $mod { param($r) New-TryClone -Repository 'https://github.com/octocat/hello-world/pull/42/files?w=1#diff-abc' -Name '' -Root $r } $gitRoot
+            $prItem = & $mod { param($r) New-TriClone -Repository 'https://github.com/octocat/hello-world/pull/42/files?w=1#diff-abc' -Name '' -Root $r } $gitRoot
             $expectedDest = Join-Path $gitRoot "$today-octocat-hello-world"
             Assert-Equal $prItem.Name "$today-octocat-hello-world"
             Assert-Equal $gitCalls.Count 3
@@ -510,7 +510,7 @@ try {
             Assert-ArrayEqual $gitCalls[2] @('-C', $expectedDest, 'checkout', '--detach', 'FETCH_HEAD')
 
             $gitCalls.Clear()
-            $prCustom = & $mod { param($r) New-TryClone -Repository 'https://github.com/octocat/hello-world/pull/99/commits' -Name 'pr-99' -Root $r } $gitRoot
+            $prCustom = & $mod { param($r) New-TriClone -Repository 'https://github.com/octocat/hello-world/pull/99/commits' -Name 'pr-99' -Root $r } $gitRoot
             $expectedCustom = Join-Path $gitRoot "$today-pr-99"
             Assert-Equal $prCustom.Name "$today-pr-99"
             Assert-Equal $gitCalls.Count 3
@@ -520,7 +520,7 @@ try {
         } finally {
             & $mod {
                 param($sb)
-                Set-Item Function:\Invoke-TryGit -Value $sb
+                Set-Item Function:\Invoke-TriGit -Value $sb
                 Remove-Variable -Name __TestGitCalls -Scope Script -ErrorAction SilentlyContinue
             } $origGit
         }
@@ -528,7 +528,7 @@ try {
 
     Check 'nested junction deletion safety and read-only files' {
         $nestRoot = Join-Path $scratch 'nested-junction-root'
-        $proj = New-TryProject '2026-01-10-has-nested-link' -Path $nestRoot
+        $proj = New-TriProject '2026-01-10-has-nested-link' -Path $nestRoot
         $extTarget = Join-Path $scratch 'nested-junction-target'
         [void][IO.Directory]::CreateDirectory($extTarget)
         $extFile = Join-Path $extTarget 'untouched.txt'
@@ -543,18 +543,18 @@ try {
         [IO.File]::WriteAllText($roFile, 'locked-attr')
         [IO.File]::SetAttributes($roFile, ([IO.File]::GetAttributes($roFile) -bor [IO.FileAttributes]::ReadOnly))
 
-        Remove-TryProject -Name $proj.Name -Path $nestRoot
+        Remove-TriProject -Name $proj.Name -Path $nestRoot
         Assert-True (-not (Test-Path -LiteralPath $proj.FullName)) 'Project with nested junction and read-only file was not removed.'
         Assert-True (Test-Path -LiteralPath $extTarget) 'External junction target directory was deleted!'
         Assert-True (Test-Path -LiteralPath $extFile) 'File inside external junction target was deleted!'
         Assert-Equal ([IO.File]::ReadAllText($extFile)) 'safe-content'
     }
 
-    Check 'bare date prefix is rejected by New-TryProject and Rename-TryProject' {
+    Check 'bare date prefix is rejected by New-TriProject and Rename-TriProject' {
         $bareRoot = Join-Path $scratch 'bare-date-root'
-        $existing = New-TryProject '2026-11-30-valid' -Path $bareRoot
-        Assert-Throws { New-TryProject -Name '2026-11-30-' -Path $bareRoot } '*after the date prefix*'
-        Assert-Throws { Rename-TryProject -Name $existing.Name -NewName '2026-11-30-' -Path $bareRoot } '*after the date prefix*'
+        $existing = New-TriProject '2026-11-30-valid' -Path $bareRoot
+        Assert-Throws { New-TriProject -Name '2026-11-30-' -Path $bareRoot } '*after the date prefix*'
+        Assert-Throws { Rename-TriProject -Name $existing.Name -NewName '2026-11-30-' -Path $bareRoot } '*after the date prefix*'
         Assert-True (Test-Path -LiteralPath $existing.FullName) 'Existing project was altered after rejected rename.'
         Assert-Equal @(Get-ChildItem -LiteralPath $bareRoot -Directory).Count 1
     }
@@ -565,7 +565,7 @@ try {
         [void][IO.Directory]::CreateDirectory($bracketRoot)
         [void][IO.Directory]::CreateDirectory($siblingRoot)
 
-        $created = New-TryProject -Name 'hello' -Path $bracketRoot
+        $created = New-TriProject -Name 'hello' -Path $bracketRoot
         $today = Get-Date -Format 'yyyy-MM-dd'
         Assert-Equal $created.Name "$today-hello"
         Assert-True (Test-Path -LiteralPath (Join-Path $bracketRoot "$today-hello")) 'Project was not created inside wildcard bracket root.'
@@ -586,8 +586,8 @@ try {
             }
         }
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        $loaded = [TryWindowsV3.Engine]::LoadItems($scaleRoot, $visits)
-        $ranked = [TryWindowsV3.Engine]::Rank($loaded, 'prj')
+        $loaded = [TriV1.Engine]::LoadItems($scaleRoot, $visits)
+        $ranked = [TriV1.Engine]::Rank($loaded, 'prj')
         $watch.Stop()
         Assert-Equal $loaded.Length 5000
         Assert-Equal $ranked.Length 5000
@@ -612,7 +612,7 @@ try {
         }
 
         # ASCII cursor movement, middle insertion, Backspace, Delete, DeleteWordBackward, Clear
-        $buf = New-Object TryWindowsV3.LineBuffer('hello world')
+        $buf = New-Object TriV1.LineBuffer('hello world')
         Assert-Equal $buf.Text 'hello world'
         Assert-Equal $buf.ElementCount 11
         Assert-Equal $buf.Cursor 11
@@ -788,7 +788,7 @@ try {
         Assert-True (Test-Path -LiteralPath $gitWorktreesDir) 'Main repo .git\worktrees directory missing.'
         Assert-Equal @(Get-ChildItem -LiteralPath $gitWorktreesDir -Directory).Count 1
 
-        Remove-TryProject -Name $wtName -Path $wtPruneRoot
+        Remove-TriProject -Name $wtName -Path $wtPruneRoot
         Assert-True (-not (Test-Path -LiteralPath $wtPath)) 'Worktree directory was not deleted.'
 
         $wtListAfter = @(& git -C $pruneRepo worktree list --porcelain | Where-Object { $_ -like 'worktree *' })
@@ -797,18 +797,18 @@ try {
         Assert-Equal $remainingMeta 0
     }
 
-    Check 'Move-TryProject, tri graduate and tri grad' {
+    Check 'Move-TriProject, tri graduate and tri grad' {
         $gradArea = Join-Path $scratch 'grad-area'
         $gradRoot = Join-Path $gradArea 'tries'
         $envGradDest = Join-Path $scratch 'env-grad-dest'
         $explicitDest = Join-Path $scratch 'explicit-grad-dest'
 
         # Default graduate destination (parent of $root), strip date prefix, remove visit, enter dir
-        $p1 = New-TryProject '2026-03-10-cool-idea' -Path $gradRoot
-        $p2 = New-TryProject '2026-03-11-stay' -Path $gradRoot
+        $p1 = New-TriProject '2026-03-10-cool-idea' -Path $gradRoot
+        $p2 = New-TriProject '2026-03-11-stay' -Path $gradRoot
         [IO.File]::WriteAllText((Join-Path $p1.FullName 'notes.txt'), 'graduated-notes')
-        Enter-TryProject $p1.Name -Path $gradRoot
-        Enter-TryProject $p2.Name -Path $gradRoot
+        Enter-TriProject $p1.Name -Path $gradRoot
+        Enter-TriProject $p2.Name -Path $gradRoot
         Set-Location -LiteralPath $originalLocation.Path
 
         tri graduate $p1.Name -Path $gradRoot
@@ -816,61 +816,61 @@ try {
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedDefaultDest).TrimEnd('\'))
         Assert-True (-not (Test-Path -LiteralPath $p1.FullName)) 'Original graduated directory still exists.'
         Assert-Equal ([IO.File]::ReadAllText((Join-Path $expectedDefaultDest 'notes.txt'))) 'graduated-notes'
-        $gradState = [IO.File]::ReadAllText((Join-Path $gradRoot '.try-windows.json')) | ConvertFrom-Json
+        $gradState = [IO.File]::ReadAllText((Join-Path $gradRoot '.tri.json')) | ConvertFrom-Json
         $gradKeys = @($gradState.Visits.PSObject.Properties | ForEach-Object { $_.Name })
-        Assert-True ($gradKeys -notcontains $p1.Name) 'Graduated project remained in .try-windows.json.'
-        Assert-True ($gradKeys -contains $p2.Name) 'Unrelated project missing from .try-windows.json.'
+        Assert-True ($gradKeys -notcontains $p1.Name) 'Graduated project remained in .tri.json.'
+        Assert-True ($gradKeys -contains $p2.Name) 'Unrelated project missing from .tri.json.'
 
-        # Custom $env:TRY_GRADUATE_PATH with tri grad
-        $env:TRY_GRADUATE_PATH = $envGradDest
+        # Custom $env:TRI_GRADUATE_PATH with tri grad
+        $env:TRI_GRADUATE_PATH = $envGradDest
         tri grad $p2.Name -Path $gradRoot
         $expectedEnvDest = Join-Path $envGradDest 'stay'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedEnvDest).TrimEnd('\'))
-        Assert-True (-not (Test-Path -LiteralPath $p2.FullName)) 'Project graduated via TRY_GRADUATE_PATH still exists in tries.'
+        Assert-True (-not (Test-Path -LiteralPath $p2.FullName)) 'Project graduated via TRI_GRADUATE_PATH still exists in tries.'
 
-        # -Destination overrides $env:TRY_GRADUATE_PATH
-        $p3 = New-TryProject '2026-03-12-override-me' -Path $gradRoot
+        # -Destination overrides $env:TRI_GRADUATE_PATH
+        $p3 = New-TriProject '2026-03-12-override-me' -Path $gradRoot
         tri graduate $p3.Name -Destination $explicitDest -Path $gradRoot
         $expectedExplicitDest = Join-Path $explicitDest 'override-me'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedExplicitDest).TrimEnd('\'))
-        Assert-True (-not (Test-Path -LiteralPath (Join-Path $envGradDest 'override-me'))) '-Destination did not override TRY_GRADUATE_PATH.'
-        $env:TRY_GRADUATE_PATH = $null
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $envGradDest 'override-me'))) '-Destination did not override TRI_GRADUATE_PATH.'
+        $env:TRI_GRADUATE_PATH = $null
 
         # Explicit new name (normalized)
-        $p4 = New-TryProject '2026-03-13-proto' -Path $gradRoot
+        $p4 = New-TriProject '2026-03-13-proto' -Path $gradRoot
         tri grad $p4.Name 'production app' -Destination $explicitDest -Path $gradRoot
         $expectedNamedDest = Join-Path $explicitDest 'production-app'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedNamedDest).TrimEnd('\'))
         Assert-True (-not (Test-Path -LiteralPath $p4.FullName)) 'Explicitly renamed graduated source still exists.'
 
         # Explicit absolute target path
-        $p5 = New-TryProject '2026-03-14-abs-src' -Path $gradRoot
+        $p5 = New-TriProject '2026-03-14-abs-src' -Path $gradRoot
         $absTarget = Join-Path $scratch 'custom-abs\final-home'
-        $movedAbs = Move-TryProject -Name $p5.Name -NewName $absTarget -Path $gradRoot
+        $movedAbs = Move-TriProject -Name $p5.Name -NewName $absTarget -Path $gradRoot
         Assert-Equal ([IO.Path]::GetFullPath($movedAbs.FullName).TrimEnd('\')) ([IO.Path]::GetFullPath($absTarget).TrimEnd('\'))
         Assert-True (Test-Path -LiteralPath $absTarget) 'Absolute graduate target missing.'
         Assert-True (-not (Test-Path -LiteralPath $p5.FullName)) 'Absolute graduate source still exists.'
 
-        $p5b = New-TryProject '2026-03-14-abs-cli' -Path $gradRoot
+        $p5b = New-TriProject '2026-03-14-abs-cli' -Path $gradRoot
         $absTargetCli = Join-Path $scratch 'custom-abs\cli-home'
         tri graduate $p5b.Name $absTargetCli -Path $gradRoot
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($absTargetCli).TrimEnd('\'))
 
         # CWD inside graduated directory (direct and nested subdirectory) updates cleanly
-        $p6 = New-TryProject '2026-03-15-cwd-direct' -Path $gradRoot
+        $p6 = New-TriProject '2026-03-15-cwd-direct' -Path $gradRoot
         Set-Location -LiteralPath $p6.FullName
         [Environment]::CurrentDirectory = $p6.FullName
-        Move-TryProject -Name $p6.Name -Destination $explicitDest -Path $gradRoot | Out-Null
+        Move-TriProject -Name $p6.Name -Destination $explicitDest -Path $gradRoot | Out-Null
         $expectedCwdDirect = Join-Path $explicitDest 'cwd-direct'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedCwdDirect).TrimEnd('\'))
         Assert-Equal ([IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedCwdDirect).TrimEnd('\'))
 
-        $p7 = New-TryProject '2026-03-15-cwd-sub' -Path $gradRoot
+        $p7 = New-TriProject '2026-03-15-cwd-sub' -Path $gradRoot
         $nestedSub = Join-Path $p7.FullName 'sub\deep'
         [void][IO.Directory]::CreateDirectory($nestedSub)
         Set-Location -LiteralPath $nestedSub
         [Environment]::CurrentDirectory = $nestedSub
-        Move-TryProject -Name $p7.Name -Destination $explicitDest -Path $gradRoot | Out-Null
+        Move-TriProject -Name $p7.Name -Destination $explicitDest -Path $gradRoot | Out-Null
         $expectedCwdSub = Join-Path $explicitDest 'cwd-sub\sub\deep'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedCwdSub).TrimEnd('\'))
         Assert-Equal ([IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedCwdSub).TrimEnd('\'))
@@ -903,18 +903,18 @@ try {
         Set-Location -LiteralPath $originalLocation.Path
 
         # Rejections: existing target collision, missing source, traversal, into itself, usage
-        $pCollide = New-TryProject '2026-03-16-collide' -Path $gradRoot
+        $pCollide = New-TriProject '2026-03-16-collide' -Path $gradRoot
         [void][IO.Directory]::CreateDirectory((Join-Path $explicitDest 'collide'))
-        Assert-Throws { Move-TryProject -Name $pCollide.Name -Destination $explicitDest -Path $gradRoot } '*Already exists*'
+        Assert-Throws { Move-TriProject -Name $pCollide.Name -Destination $explicitDest -Path $gradRoot } '*Already exists*'
         Assert-True (Test-Path -LiteralPath $pCollide.FullName) 'Source was altered after rejected collision.'
-        Assert-Throws { Move-TryProject -Name '2026-03-16-no-such' -Destination $explicitDest -Path $gradRoot } '*does not exist*'
-        Assert-Throws { Move-TryProject -Name '..' -Destination $explicitDest -Path $gradRoot }
-        Assert-Throws { Move-TryProject -Name '../escape' -Destination $explicitDest -Path $gradRoot }
-        Assert-Throws { Move-TryProject -Name $pCollide.Name -NewName (Join-Path $pCollide.FullName 'nested') -Path $gradRoot } '*into itself*'
+        Assert-Throws { Move-TriProject -Name '2026-03-16-no-such' -Destination $explicitDest -Path $gradRoot } '*does not exist*'
+        Assert-Throws { Move-TriProject -Name '..' -Destination $explicitDest -Path $gradRoot }
+        Assert-Throws { Move-TriProject -Name '../escape' -Destination $explicitDest -Path $gradRoot }
+        Assert-Throws { Move-TriProject -Name $pCollide.Name -NewName (Join-Path $pCollide.FullName 'nested') -Path $gradRoot } '*into itself*'
         Assert-Throws { tri graduate -Path $gradRoot } '*Usage*'
     }
 
-    Check 'Import-TryProject and tri migrate' {
+    Check 'Import-TriProject and tri migrate' {
         $migParent = Join-Path $scratch 'mig-area'
         $migRoot = Join-Path $migParent 'tries'
         $extBase = Join-Path $scratch 'ext-mig'
@@ -931,7 +931,7 @@ try {
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedMig).TrimEnd('\'))
         Assert-True (-not (Test-Path -LiteralPath $extLegacy)) 'Migrated source folder still exists.'
         Assert-Equal ([IO.File]::ReadAllText((Join-Path $expectedMig 'readme.txt'))) 'old-project'
-        $migState = [IO.File]::ReadAllText((Join-Path $migRoot '.try-windows.json')) | ConvertFrom-Json
+        $migState = [IO.File]::ReadAllText((Join-Path $migRoot '.tri.json')) | ConvertFrom-Json
         $migKeys = @($migState.Visits.PSObject.Properties | ForEach-Object { $_.Name })
         Assert-True ($migKeys -contains '2023-05-06-legacy-tool') 'Migrated project visit was not recorded.'
 
@@ -947,7 +947,7 @@ try {
         # Folder already having YYYY-MM-DD- prefix is NOT double-prefixed
         $extDated = Join-Path $extBase '2021-08-09-already-dated'
         [void][IO.Directory]::CreateDirectory($extDated)
-        $datedItem = Import-TryProject -SourcePath $extDated -Path $migRoot
+        $datedItem = Import-TriProject -SourcePath $extDated -Path $migRoot
         Assert-Equal $datedItem.Name '2021-08-09-already-dated'
         Assert-True (Test-Path -LiteralPath (Join-Path $migRoot '2021-08-09-already-dated')) 'Already-dated migrated folder missing.'
         Assert-True (-not (Test-Path -LiteralPath $extDated)) 'Already-dated source still exists.'
@@ -958,7 +958,7 @@ try {
         [void][IO.Directory]::CreateDirectory($extCwdSub)
         Set-Location -LiteralPath $extCwdSub
         [Environment]::CurrentDirectory = $extCwdSub
-        Import-TryProject -SourcePath $extCwd -Path $migRoot | Out-Null
+        Import-TriProject -SourcePath $extCwd -Path $migRoot | Out-Null
         $expectedMigSub = Join-Path $migRoot '2024-02-03-cwd-mig\inner\leaf'
         Assert-Equal ([IO.Path]::GetFullPath((Get-Location).Path).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedMigSub).TrimEnd('\'))
         Assert-Equal ([IO.Path]::GetFullPath([Environment]::CurrentDirectory).TrimEnd('\')) ([IO.Path]::GetFullPath($expectedMigSub).TrimEnd('\'))
@@ -966,12 +966,12 @@ try {
         [Environment]::CurrentDirectory = $originalProcessDir
 
         # Rejections: $root itself, ancestor of $root, already-direct child of $root, collision, usage
-        Assert-Throws { Import-TryProject -SourcePath $migRoot -Path $migRoot } '*into itself*'
-        Assert-Throws { Import-TryProject -SourcePath $migParent -Path $migRoot } '*ancestor*'
-        Assert-Throws { Import-TryProject -SourcePath (Join-Path $migRoot '2021-08-09-already-dated') -Path $migRoot } '*already inside*'
+        Assert-Throws { Import-TriProject -SourcePath $migRoot -Path $migRoot } '*into itself*'
+        Assert-Throws { Import-TriProject -SourcePath $migParent -Path $migRoot } '*ancestor*'
+        Assert-Throws { Import-TriProject -SourcePath (Join-Path $migRoot '2021-08-09-already-dated') -Path $migRoot } '*already inside*'
         $extDup = Join-Path $extBase '2021-08-09-already-dated'
         [void][IO.Directory]::CreateDirectory($extDup)
-        Assert-Throws { Import-TryProject -SourcePath $extDup -Path $migRoot } '*Already exists*'
+        Assert-Throws { Import-TriProject -SourcePath $extDup -Path $migRoot } '*Already exists*'
         Assert-Throws { tri migrate -Path $migRoot } '*Usage*'
     }
 
@@ -1031,7 +1031,7 @@ try {
         [IO.File]::SetAttributes($roFile, ([IO.File]::GetAttributes($roFile) -bor [IO.FileAttributes]::ReadOnly))
 
         $mdsDst = Join-Path $mdsBase 'dst-parent\moved-dir'
-        [TryWindowsV3.Engine]::MoveDirectorySafe($mdsSrc, $mdsDst)
+        [TriV1.Engine]::MoveDirectorySafe($mdsSrc, $mdsDst)
         Assert-True (-not (Test-Path -LiteralPath $mdsSrc)) 'MoveDirectorySafe left source directory behind.'
         Assert-Equal ([IO.File]::ReadAllText((Join-Path $mdsDst 'a\b\normal.txt'))) 'nested-content'
         $movedRo = Join-Path $mdsDst 'a\readonly.txt'
@@ -1039,15 +1039,15 @@ try {
         Assert-True ((([IO.File]::GetAttributes($movedRo)) -band [IO.FileAttributes]::ReadOnly) -ne 0) 'ReadOnly attribute was not preserved.'
 
         # MoveDirectorySafe rejections: destination inside source, same path, existing destination, missing source
-        Assert-Throws { [TryWindowsV3.Engine]::MoveDirectorySafe($mdsDst, (Join-Path $mdsDst 'inside')) } '*inside the source*'
-        Assert-Throws { [TryWindowsV3.Engine]::MoveDirectorySafe($mdsDst, $mdsDst) } '*same as source*'
+        Assert-Throws { [TriV1.Engine]::MoveDirectorySafe($mdsDst, (Join-Path $mdsDst 'inside')) } '*inside the source*'
+        Assert-Throws { [TriV1.Engine]::MoveDirectorySafe($mdsDst, $mdsDst) } '*same as source*'
         $existingDir = Join-Path $mdsBase 'already-dir'
         [void][IO.Directory]::CreateDirectory($existingDir)
-        Assert-Throws { [TryWindowsV3.Engine]::MoveDirectorySafe($mdsDst, $existingDir) } '*already exists*'
+        Assert-Throws { [TriV1.Engine]::MoveDirectorySafe($mdsDst, $existingDir) } '*already exists*'
         $existingFile = Join-Path $mdsBase 'already-file.txt'
         [IO.File]::WriteAllText($existingFile, 'x')
-        Assert-Throws { [TryWindowsV3.Engine]::MoveDirectorySafe($mdsDst, $existingFile) } '*already exists*'
-        Assert-Throws { [TryWindowsV3.Engine]::MoveDirectorySafe((Join-Path $mdsBase 'missing-src'), (Join-Path $mdsBase 'missing-dst')) } '*not found*'
+        Assert-Throws { [TriV1.Engine]::MoveDirectorySafe($mdsDst, $existingFile) } '*already exists*'
+        Assert-Throws { [TriV1.Engine]::MoveDirectorySafe((Join-Path $mdsBase 'missing-src'), (Join-Path $mdsBase 'missing-dst')) } '*not found*'
 
         # ValidateGraduateTarget
         $valRoot = Join-Path $scratch 'validate-grad-root'
@@ -1059,36 +1059,36 @@ try {
 
         [string]$resolved = $null
         [string]$err = $null
-        Assert-True ([TryWindowsV3.Engine]::ValidateGraduateTarget('my cool app', $valRoot, [ref]$resolved, [ref]$err)) "Expected valid slug, got error: $err"
+        Assert-True ([TriV1.Engine]::ValidateGraduateTarget('my cool app', $valRoot, [ref]$resolved, [ref]$err)) "Expected valid slug, got error: $err"
         Assert-Equal $resolved 'my-cool-app'
         Assert-True ([string]::IsNullOrEmpty($err)) "Expected empty error, got: $err"
 
         $validAbs = Join-Path $valRoot 'sub\fresh-target'
-        Assert-True ([TryWindowsV3.Engine]::ValidateGraduateTarget($validAbs, $valRoot, [ref]$resolved, [ref]$err)) "Expected valid absolute path, got error: $err"
+        Assert-True ([TriV1.Engine]::ValidateGraduateTarget($validAbs, $valRoot, [ref]$resolved, [ref]$err)) "Expected valid absolute path, got error: $err"
         Assert-Equal $resolved $validAbs
         Assert-True ([string]::IsNullOrEmpty($err)) "Expected empty error, got: $err"
 
         # Collision rejections (relative dir, relative file, absolute dir)
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget('taken-dir', $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing relative dir.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget('taken-dir', $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing relative dir.'
         Assert-True ($err -like '*already exists*') "Unexpected collision error: $err"
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget('taken-file', $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing relative file.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget('taken-file', $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing relative file.'
         Assert-True ($err -like '*already exists*') "Unexpected file collision error: $err"
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($existingGradDir, $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing absolute dir.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($existingGradDir, $valRoot, [ref]$resolved, [ref]$err)) 'Expected collision error for existing absolute dir.'
         Assert-True ($err -like '*already exists*') "Unexpected absolute collision error: $err"
 
         # Empty, invalid filename chars, reserved Windows device names, >120 chars, invalid absolute paths
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget('   ', $valRoot, [ref]$resolved, [ref]$err)) 'Expected empty input rejection.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget('   ', $valRoot, [ref]$resolved, [ref]$err)) 'Expected empty input rejection.'
         foreach ($badSlug in @('.', '..', 'trailing.', 'bad:name', 'a*b', 'a?b', 'a/b', 'a\b', 'CON', 'NUL.txt', 'LPT1', ('x' * 121))) {
-            Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($badSlug, $valRoot, [ref]$resolved, [ref]$err)) "Expected rejection for slug '$badSlug'."
+            Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($badSlug, $valRoot, [ref]$resolved, [ref]$err)) "Expected rejection for slug '$badSlug'."
             Assert-True (-not [string]::IsNullOrWhiteSpace($err)) "Expected error message for slug '$badSlug'."
         }
         foreach ($badAbs in @('C:\', (Join-Path $valRoot '..\escape'), (Join-Path $valRoot 'CON\sub'), (Join-Path $valRoot 'bad*leaf'))) {
-            Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($badAbs, $valRoot, [ref]$resolved, [ref]$err)) "Expected rejection for absolute path '$badAbs'."
+            Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($badAbs, $valRoot, [ref]$resolved, [ref]$err)) "Expected rejection for absolute path '$badAbs'."
             Assert-True (-not [string]::IsNullOrWhiteSpace($err)) "Expected error message for absolute path '$badAbs'."
         }
     }
 
-    Check 'Rename-TryProject preserves linked Git worktrees (normal and case-only)' {
+    Check 'Rename-TriProject preserves linked Git worktrees (normal and case-only)' {
         $wtRenRoot = Join-Path $scratch 'wt-rename-root'
         $wtRenRepo = Join-Path $scratch 'wt-rename-repo'
         [void][IO.Directory]::CreateDirectory($wtRenRepo)
@@ -1103,7 +1103,7 @@ try {
         Set-Location -LiteralPath $originalLocation.Path
 
         # Normal rename of linked worktree
-        $renamed = Rename-TryProject -Name "$today-wt-rename-orig" -NewName 'wt-rename-moved' -Path $wtRenRoot
+        $renamed = Rename-TriProject -Name "$today-wt-rename-orig" -NewName 'wt-rename-moved' -Path $wtRenRoot
         $renamedPath = [IO.Path]::GetFullPath($renamed.FullName).TrimEnd('\')
         Assert-Equal $renamed.Name "$today-wt-rename-moved"
         & git -C $wtRenRepo worktree prune
@@ -1120,7 +1120,7 @@ try {
         Assert-True (@($wtPaths | Where-Object { $_ -ieq $renamedPath }).Count -eq 1) "Renamed worktree path not listed by git worktree list: $($wtPaths -join ', ')"
 
         # Case-only rename of linked worktree
-        $caseRenamed = Rename-TryProject -Name "$today-wt-rename-moved" -NewName 'Wt-Rename-Moved' -Path $wtRenRoot
+        $caseRenamed = Rename-TriProject -Name "$today-wt-rename-moved" -NewName 'Wt-Rename-Moved' -Path $wtRenRoot
         $caseRenamedPath = [IO.Path]::GetFullPath($caseRenamed.FullName).TrimEnd('\')
         $diskNames = @(Get-ChildItem -LiteralPath $wtRenRoot -Directory | ForEach-Object { $_.Name })
         Assert-True ($diskNames -ccontains "$today-Wt-Rename-Moved") "Case-only worktree rename did not update disk casing. Found: $($diskNames -join ', ')"
@@ -1138,56 +1138,58 @@ try {
         Assert-True (@($wtPathsCase | Where-Object { $_ -ieq $caseRenamedPath }).Count -eq 1) "Case-renamed worktree path not listed by git worktree list: $($wtPathsCase -join ', ')"
     }
 
-    Check 'graduate path validation alignment (ValidateGraduateTarget 4/5-arg and Move-TryProject)' {
+    Check 'graduate path validation alignment (ValidateGraduateTarget 4/5-arg and Move-TriProject)' {
         $alignRoot = Join-Path $scratch 'grad-align-root'
         $alignDest = Join-Path $scratch 'grad-align-dest'
         [void][IO.Directory]::CreateDirectory($alignDest)
-        $alignSrc = New-TryProject '2026-04-01-align-src' -Path $alignRoot
+        $alignSrc = New-TriProject '2026-04-01-align-src' -Path $alignRoot
 
         [string]$resolved = $null
         [string]$err = $null
 
-        # Drive-relative, root-relative, UNC share root, and .try-windows reserved names rejected identically
+        # Drive-relative, root-relative, UNC share root, and .tri / .tri.* reserved names rejected identically
         $badTargets = @(
             'C:foo',
             '\foo',
             '/foo',
             '\\server\share',
-            '.try-windows-bad',
-            (Join-Path $alignDest '.try-windows-bad')
+            '.tri',
+            (Join-Path $alignDest '.tri'),
+            '.tri.bad',
+            (Join-Path $alignDest '.tri.bad')
         )
         foreach ($bad in $badTargets) {
-            Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($bad, $alignDest, [ref]$resolved, [ref]$err)) "Expected 4-arg ValidateGraduateTarget to reject '$bad'."
+            Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($bad, $alignDest, [ref]$resolved, [ref]$err)) "Expected 4-arg ValidateGraduateTarget to reject '$bad'."
             Assert-True (-not [string]::IsNullOrWhiteSpace($err)) "Expected 4-arg error message for '$bad'."
-            Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($bad, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) "Expected 5-arg ValidateGraduateTarget to reject '$bad'."
+            Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($bad, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) "Expected 5-arg ValidateGraduateTarget to reject '$bad'."
             Assert-True (-not [string]::IsNullOrWhiteSpace($err)) "Expected 5-arg error message for '$bad'."
-            Assert-Throws { Move-TryProject -Name $alignSrc.Name -NewName $bad -Destination $alignDest -Path $alignRoot }
+            Assert-Throws { Move-TriProject -Name $alignSrc.Name -NewName $bad -Destination $alignDest -Path $alignRoot }
         }
 
-        # Target same as source or inside source rejected by 5-arg ValidateGraduateTarget and Move-TryProject
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($alignSrc.FullName, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when target equals source.'
+        # Target same as source or inside source rejected by 5-arg ValidateGraduateTarget and Move-TriProject
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($alignSrc.FullName, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when target equals source.'
         Assert-True ($err -like '*same as the source*') "Unexpected same-as-source error: $err"
 
         $insideAbs = Join-Path $alignSrc.FullName 'child'
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget($insideAbs, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when absolute target is inside source.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget($insideAbs, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when absolute target is inside source.'
         Assert-True ($err -like '*inside the source*') "Unexpected inside-source absolute error: $err"
 
-        Assert-True (-not [TryWindowsV3.Engine]::ValidateGraduateTarget('child', $alignSrc.FullName, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when relative target resolves inside source.'
+        Assert-True (-not [TriV1.Engine]::ValidateGraduateTarget('child', $alignSrc.FullName, $alignSrc.FullName, [ref]$resolved, [ref]$err)) 'Expected 5-arg rejection when relative target resolves inside source.'
         Assert-True ($err -like '*inside the source*') "Unexpected inside-source relative error: $err"
 
-        Assert-Throws { Move-TryProject -Name $alignSrc.Name -NewName $insideAbs -Destination $alignDest -Path $alignRoot } '*into itself*'
-        Assert-Throws { Move-TryProject -Name $alignSrc.Name -NewName 'child' -Destination $alignSrc.FullName -Path $alignRoot } '*into itself*'
+        Assert-Throws { Move-TriProject -Name $alignSrc.Name -NewName $insideAbs -Destination $alignDest -Path $alignRoot } '*into itself*'
+        Assert-Throws { Move-TriProject -Name $alignSrc.Name -NewName 'child' -Destination $alignSrc.FullName -Path $alignRoot } '*into itself*'
 
         # ValidateGraduateTarget expands ~/... cleanly to a normalized full path (4-arg & 5-arg)
         $uniqueLeaf = 'tri-tilde-test-' + [guid]::NewGuid().ToString('N')
         $tildeInput = "~/$uniqueLeaf/nested"
         $expectedExpanded = [IO.Path]::GetFullPath((Join-Path ([Environment]::GetFolderPath('UserProfile')) "$uniqueLeaf\nested")).TrimEnd('\')
 
-        Assert-True ([TryWindowsV3.Engine]::ValidateGraduateTarget($tildeInput, $alignDest, [ref]$resolved, [ref]$err)) "Expected 4-arg ValidateGraduateTarget to accept '$tildeInput', got: $err"
+        Assert-True ([TriV1.Engine]::ValidateGraduateTarget($tildeInput, $alignDest, [ref]$resolved, [ref]$err)) "Expected 4-arg ValidateGraduateTarget to accept '$tildeInput', got: $err"
         Assert-Equal $resolved $expectedExpanded
         Assert-True ([string]::IsNullOrEmpty($err)) "Expected empty 4-arg error for '$tildeInput', got: $err"
 
-        Assert-True ([TryWindowsV3.Engine]::ValidateGraduateTarget($tildeInput, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) "Expected 5-arg ValidateGraduateTarget to accept '$tildeInput', got: $err"
+        Assert-True ([TriV1.Engine]::ValidateGraduateTarget($tildeInput, $alignDest, $alignSrc.FullName, [ref]$resolved, [ref]$err)) "Expected 5-arg ValidateGraduateTarget to accept '$tildeInput', got: $err"
         Assert-Equal $resolved $expectedExpanded
         Assert-True ([string]::IsNullOrEmpty($err)) "Expected empty 5-arg error for '$tildeInput', got: $err"
 
@@ -1200,18 +1202,18 @@ try {
         $hiddenExtBase = Join-Path $scratch 'hidden-ext'
 
         # Hidden directory rename
-        $hRen = New-TryProject '2026-05-01-hidden-ren' -Path $hiddenRoot
+        $hRen = New-TriProject '2026-05-01-hidden-ren' -Path $hiddenRoot
         [IO.File]::SetAttributes($hRen.FullName, ([IO.File]::GetAttributes($hRen.FullName) -bor [IO.FileAttributes]::Hidden))
-        $renamed = Rename-TryProject -Name $hRen.Name -NewName 'hidden-renamed' -Path $hiddenRoot
-        Assert-True ($null -ne $renamed) 'Rename-TryProject returned null for hidden directory.'
-        Assert-True ($renamed -is [IO.DirectoryInfo]) 'Rename-TryProject did not return DirectoryInfo for hidden directory.'
+        $renamed = Rename-TriProject -Name $hRen.Name -NewName 'hidden-renamed' -Path $hiddenRoot
+        Assert-True ($null -ne $renamed) 'Rename-TriProject returned null for hidden directory.'
+        Assert-True ($renamed -is [IO.DirectoryInfo]) 'Rename-TriProject did not return DirectoryInfo for hidden directory.'
         Assert-Equal $renamed.Name '2026-05-01-hidden-renamed'
         Assert-True ([IO.Directory]::Exists($renamed.FullName)) 'Renamed hidden directory missing on disk.'
 
         # Hidden directory graduate
-        $graduated = Move-TryProject -Name $renamed.Name -Destination $hiddenGradDest -Path $hiddenRoot
-        Assert-True ($null -ne $graduated) 'Move-TryProject returned null for hidden directory.'
-        Assert-True ($graduated -is [IO.DirectoryInfo]) 'Move-TryProject did not return DirectoryInfo for hidden directory.'
+        $graduated = Move-TriProject -Name $renamed.Name -Destination $hiddenGradDest -Path $hiddenRoot
+        Assert-True ($null -ne $graduated) 'Move-TriProject returned null for hidden directory.'
+        Assert-True ($graduated -is [IO.DirectoryInfo]) 'Move-TriProject did not return DirectoryInfo for hidden directory.'
         Assert-Equal $graduated.Name 'hidden-renamed'
         Assert-True ([IO.Directory]::Exists($graduated.FullName)) 'Graduated hidden directory missing on disk.'
 
@@ -1219,17 +1221,17 @@ try {
         $hMigSrc = Join-Path $hiddenExtBase '2024-06-07-hidden-mig'
         [void][IO.Directory]::CreateDirectory($hMigSrc)
         [IO.File]::SetAttributes($hMigSrc, ([IO.File]::GetAttributes($hMigSrc) -bor [IO.FileAttributes]::Hidden))
-        $migrated = Import-TryProject -SourcePath $hMigSrc -Path $hiddenRoot
-        Assert-True ($null -ne $migrated) 'Import-TryProject returned null for hidden directory.'
-        Assert-True ($migrated -is [IO.DirectoryInfo]) 'Import-TryProject did not return DirectoryInfo for hidden directory.'
+        $migrated = Import-TriProject -SourcePath $hMigSrc -Path $hiddenRoot
+        Assert-True ($null -ne $migrated) 'Import-TriProject returned null for hidden directory.'
+        Assert-True ($migrated -is [IO.DirectoryInfo]) 'Import-TriProject did not return DirectoryInfo for hidden directory.'
         Assert-Equal $migrated.Name '2024-06-07-hidden-mig'
         Assert-True ([IO.Directory]::Exists($migrated.FullName)) 'Migrated hidden directory missing on disk.'
     }
 } finally {
     Set-Location -LiteralPath $originalLocation.Path
     [Environment]::CurrentDirectory = $originalProcessDir
-    $env:TRY_PATH = $originalTryPath
-    $env:TRY_GRADUATE_PATH = $originalTryGraduatePath
+    $env:TRI_PATH = $originalTriPath
+    $env:TRI_GRADUATE_PATH = $originalTriGraduatePath
     # Only remove the unique fixture root, after verifying its resolved boundary.
     $resolvedScratch = [IO.Path]::GetFullPath($scratch)
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
