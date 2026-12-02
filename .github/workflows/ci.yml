@@ -27,18 +27,23 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          # 1. Verify Tri\Engine.cs has no UTF-8 BOM and 0 non-ASCII bytes
-          $enginePath = (Resolve-Path -LiteralPath 'Tri\Engine.cs').Path
-          $engineBytes = [System.IO.File]::ReadAllBytes($enginePath)
-          if ($engineBytes.Length -ge 3 -and $engineBytes[0] -eq 0xEF -and $engineBytes[1] -eq 0xBB -and $engineBytes[2] -eq 0xBF) {
-            throw "$enginePath must not have a UTF-8 BOM."
+          # 1. Verify all Tri\Engine\*.cs files have no UTF-8 BOM and 0 non-ASCII bytes
+          $engineFiles = @(Get-ChildItem -Path 'Tri\Engine' -File -Filter '*.cs' | Sort-Object Name)
+          if ($engineFiles.Count -eq 0) {
+            throw 'No C# engine source files found under Tri\Engine\.'
           }
-          for ($i = 0; $i -lt $engineBytes.Length; $i++) {
-            if ($engineBytes[$i] -gt 127) {
-              throw "$enginePath contains non-ASCII byte 0x$($engineBytes[$i].ToString('X2')) at offset $i."
+          foreach ($file in $engineFiles) {
+            $engineBytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            if ($engineBytes.Length -ge 3 -and $engineBytes[0] -eq 0xEF -and $engineBytes[1] -eq 0xBB -and $engineBytes[2] -eq 0xBF) {
+              throw "$($file.FullName) must not have a UTF-8 BOM."
             }
+            for ($i = 0; $i -lt $engineBytes.Length; $i++) {
+              if ($engineBytes[$i] -gt 127) {
+                throw "$($file.FullName) contains non-ASCII byte 0x$($engineBytes[$i].ToString('X2')) at offset $i."
+              }
+            }
+            Write-Host "OK: $($file.FullName) has no BOM and is pure ASCII ($($engineBytes.Length) bytes)."
           }
-          Write-Host "OK: $enginePath has no BOM and is pure ASCII ($($engineBytes.Length) bytes)."
 
           # 2. Verify all Tri\**\*.ps1, *.psm1, *.psd1 and install.ps1 have UTF-8 BOM and 0 non-ASCII bytes
           $strictPsFiles = @(Get-ChildItem -Path 'Tri' -Recurse -File -Include '*.ps1', '*.psm1', '*.psd1')
@@ -87,6 +92,48 @@ jobs:
           }
           Write-Host 'OK: Test-ModuleManifest passed on powershell.'
 
+      - name: Docs JS & Ranker Parity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # 1. Syntax-check docs/ranker.js
+          node --check docs/ranker.js
+          if ($LASTEXITCODE -ne 0) {
+            throw "node --check docs/ranker.js failed with exit code $LASTEXITCODE."
+          }
+          Write-Host 'OK: docs/ranker.js passed node --check.'
+
+          # 2. Extract inline <script> blocks from docs/index.html and syntax-check with node --check
+          $html = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath 'docs\index.html').Path, [System.Text.Encoding]::UTF8)
+          $scriptMatches = [regex]::Matches($html, '(?is)<script(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script>')
+          if ($scriptMatches.Count -eq 0) {
+            throw 'No inline <script> blocks found in docs/index.html.'
+          }
+          $tempJs = Join-Path ([System.IO.Path]::GetTempPath()) ('tri-docs-check-' + [guid]::NewGuid().ToString('N') + '.js')
+          try {
+            $idx = 0
+            foreach ($m in $scriptMatches) {
+              $idx++
+              [System.IO.File]::WriteAllText($tempJs, $m.Groups[1].Value, (New-Object System.Text.UTF8Encoding($false)))
+              node --check $tempJs
+              if ($LASTEXITCODE -ne 0) {
+                throw "Inline <script> #$idx in docs/index.html failed node --check (exit code $LASTEXITCODE)."
+              }
+            }
+            Write-Host "OK: $($scriptMatches.Count) inline <script> block(s) in docs/index.html passed node --check."
+          } finally {
+            if ([System.IO.File]::Exists($tempJs)) {
+              [System.IO.File]::Delete($tempJs)
+            }
+          }
+
+          # 3. Validate docs/ranker.js exports cleanly and runs a sanity ranking check
+          node -e "const r = require('./docs/ranker.js'); const fns = ['rankItems','fuzzyMatch','computeCreateName','normalizeName','formatScore','formatAge','sanitizeSlug','stripDatePrefix','hasDatePrefix']; for (const fn of fns) { if (typeof r[fn] !== 'function') throw new Error('Missing export: ' + fn); } const res = r.rankItems([{ name: '2026-01-01-api', lastUsedMs: Date.now() }], 'api'); if (res.length !== 1 || JSON.stringify(res[0].matchedIndices) !== '[11,12,13]') throw new Error('Unexpected sanity rank result: ' + JSON.stringify(res)); console.log('OK: docs/ranker.js exports verified (' + fns.length + ' functions).');"
+          if ($LASTEXITCODE -ne 0) {
+            throw "docs/ranker.js export check failed with exit code $LASTEXITCODE."
+          }
+
       - name: Run test suite on PowerShell 7 (pwsh)
         shell: pwsh
         run: |
@@ -106,9 +153,9 @@ jobs:
       - name: Verify PowerShell 7 auto-discovery and precompiled DLL
         shell: cmd
         run: |
-          pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected pwsh version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV1.Engine].Assembly.Location; if ($loc -notlike '*\PowerShell\Modules\Tri\1.2.0\bin\Tri.Engine.netcore*.dll') { throw ('Unexpected pwsh assembly location: ' + $loc) }; Write-Host ('OK pwsh: ' + $v + ' @ ' + $loc)"
+          pwsh -NoProfile -Command "$ErrorActionPreference = 'Stop'; $version = (Test-ModuleManifest .\Tri\Tri.psd1).Version.ToString(); $v = (tri --version | Out-String).Trim(); if ($v -ne ('tri ' + $version)) { throw ('Unexpected pwsh version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV2.Engine].Assembly.Location; if ($loc -notlike ('*\PowerShell\Modules\Tri\' + $version + '\bin\Tri.Engine.netcore*.dll')) { throw ('Unexpected pwsh assembly location: ' + $loc) }; Write-Host ('OK pwsh: ' + $v + ' @ ' + $loc)"
 
       - name: Verify Windows PowerShell 5.1 auto-discovery and precompiled DLL
         shell: cmd
         run: |
-          powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $v = (tri --version | Out-String).Trim(); if ($v -ne 'tri 1.2.0') { throw ('Unexpected powershell version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV1.Engine].Assembly.Location; if ($loc -notlike '*\WindowsPowerShell\Modules\Tri\1.2.0\bin\Tri.Engine.netfx4.*.dll') { throw ('Unexpected powershell assembly location: ' + $loc) }; Write-Host ('OK powershell: ' + $v + ' @ ' + $loc)"
+          powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $version = (Test-ModuleManifest .\Tri\Tri.psd1).Version.ToString(); $v = (tri --version | Out-String).Trim(); if ($v -ne ('tri ' + $version)) { throw ('Unexpected powershell version: ' + $v) }; tri list -Path $env:TEMP | Out-Null; $loc = [TriV2.Engine].Assembly.Location; if ($loc -notlike ('*\WindowsPowerShell\Modules\Tri\' + $version + '\bin\Tri.Engine.netfx4.*.dll')) { throw ('Unexpected powershell assembly location: ' + $loc) }; Write-Host ('OK powershell: ' + $v + ' @ ' + $loc)"

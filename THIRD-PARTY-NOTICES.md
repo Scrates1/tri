@@ -2,7 +2,7 @@
 
 This is an independent Windows/PowerShell implementation inspired by
 https://github.com/tobi/try, not an official release of that project.
-The fuzzy scoring algorithm in Tri/Engine.cs adapts lib/fuzzy.rb
+The fuzzy scoring algorithm in Tri/Engine/FuzzyRanker.cs adapts lib/fuzzy.rb
 from upstream commit be566829856ca6bd22963e38a28ffb5efa24c7de.
 
 Upstream license:

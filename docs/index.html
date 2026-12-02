@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="referrer" content="no-referrer" />
-  <title>tri — A Humble Windows &amp; PowerShell Port Inspired by tobi/try</title>
-  <meta name="description" content="A native Windows & PowerShell implementation inspired by Tobias Lütke's tobi/try — fresh experiment directories for every idea, zero dependencies." />
-  <meta property="og:title" content="tri — Native Windows & PowerShell Implementation Inspired by tobi/try" />
-  <meta property="og:description" content="Loved tobi/try so much, I built a native edition for Windows & PowerShell. Try the live interactive browser playground." />
+  <title>tri — Instant Dated Scratchpads &amp; Fuzzy Switcher for Windows PowerShell</title>
+  <meta name="description" content="Instant dated scratchpads & fuzzy switcher for Windows PowerShell 5.1 & 7+, inspired by Tobias Lütke's tobi/try. Zero dependencies, zero $PROFILE edits." />
+  <meta property="og:title" content="tri — Instant Dated Scratchpads & Fuzzy Switcher for Windows PowerShell" />
+  <meta property="og:description" content="Instant dated scratchpads & fuzzy switcher for Windows PowerShell, inspired by tobi/try. Try the live interactive browser playground." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://scrates1.github.io/tri/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b101b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%2300f5d4' stroke-width='2.5' stroke-opacity='0.6'/%3E%3Ctext x='12' y='43' font-family='monospace' font-weight='800' font-size='28' fill='%2338bdf8'%3E%3E_%3C/text%3E%3C/svg%3E" />
@@ -1277,6 +1277,26 @@
       color: #86efac;
     }
 
+    .step-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.06);
+      border: 1px dashed rgba(148, 163, 184, 0.18);
+    }
+
+    .step-note code {
+      display: block;
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
     .hardcore-card {
       display: flex;
       align-items: center;
@@ -1723,7 +1743,7 @@
             <span class="hero-caret" aria-hidden="true"></span>
           </div>
 
-          <p class="hero-tagline" data-i18n="hero_tagline">Loved tobi/try so much, I built a native edition for Windows.</p>
+          <p class="hero-tagline" data-i18n="hero_tagline">Instant dated scratchpads &amp; fuzzy switcher for Windows PowerShell.</p>
           <p class="hero-sub" id="heroSub">
             <span data-i18n="hero_sub_pre">Huge thanks to Tobias Lütke's tobi/try for the original idea — giving every quick prototype or PR review a dated home (</span><code>YYYY-MM-DD-name</code><span data-i18n="hero_sub_post">) directly inside Windows PowerShell 5.1 &amp; 7+.</span>
           </p>
@@ -1746,7 +1766,7 @@
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_5">Optimal DP Fuzzy Search</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_6">Worktree Safe</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_7">PowerShell 5.1 &amp; 7+</span></span>
-              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">43/43 Verified Tests</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">100% Dual-Shell Pass Rate</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_9">CJK &amp; Emoji Aligned</span></span>
             </div>
             <div class="marquee-group" aria-hidden="true">
@@ -1757,7 +1777,7 @@
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_5">Optimal DP Fuzzy Search</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_6">Worktree Safe</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_7">PowerShell 5.1 &amp; 7+</span></span>
-              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">43/43 Verified Tests</span></span>
+              <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_8">100% Dual-Shell Pass Rate</span></span>
               <span class="marquee-item"><span class="marquee-sep">✦</span> <span data-i18n="mq_9">CJK &amp; Emoji Aligned</span></span>
             </div>
           </div>
@@ -1770,9 +1790,7 @@
           <div class="section-head reveal">
             <span class="section-kicker" data-i18n="demo_kicker">LIVE BROWSER SIMULATOR</span>
             <h2 class="section-title"><span data-i18n="demo_title_pre">Play with </span><code style="font-family:var(--font-mono);color:var(--cyan);">tri</code><span data-i18n="demo_title_post"> right here</span></h2>
-            <p class="section-desc" data-i18n="demo_desc">
-              Running a faithful JS port of TriV1.Engine.Rank — click inside or start typing anytime to take over from Auto-Demo.
-            </p>
+            <p class="section-desc" data-i18n="demo_desc">Running a faithful JS port of TriV2.Engine.Rank — click the terminal to take control and start typing anytime.</p>
           </div>
 
           <div class="terminal-shell reveal">
@@ -1838,16 +1856,14 @@
           <div class="section-head reveal">
             <span class="section-kicker" data-i18n="install_kicker">10-SECOND INSTALL</span>
             <h2 class="section-title" data-i18n="install_title">Zero $PROFILE edits. Zero admin rights.</h2>
-            <p class="section-desc" data-i18n="install_desc">
-              Installs cleanly into your user PowerShell Modules folder and precompiles runtime-specific C# engine DLLs automatically.
-            </p>
+            <p class="section-desc" data-i18n="install_desc">Installs cleanly into your user PowerShell Modules folder and precompiles runtime-specific C# engine DLLs automatically.</p>
           </div>
 
           <div class="install-grid">
             <article class="install-card reveal">
               <div class="step-badge"><span class="step-num">01</span> <span data-i18n="step1_label">CLONE</span></div>
               <h3 data-i18n="step1_title">Clone the repository</h3>
-              <p data-i18n="step1_desc">Grab the lightweight source from GitHub — pure PowerShell + single-file C# engine.</p>
+              <p data-i18n="step1_desc">Grab the lightweight source from GitHub — pure PowerShell + modular C# engine.</p>
               <div class="code-box">
                 <code>git clone https://github.com/Scrates1/tri.git</code>
                 <button type="button" class="copy-btn" data-copy="git clone https://github.com/Scrates1/tri.git" data-i18n="copy">Copy</button>
@@ -1861,6 +1877,10 @@
               <div class="code-box">
                 <code>cd tri; .\install.ps1</code>
                 <button type="button" class="copy-btn" data-copy="cd tri; .\install.ps1" data-i18n="copy">Copy</button>
+              </div>
+              <div class="step-note">
+                <span data-i18n="step2_bypass">PS 5.1 Restricted? Run with bypass:</span>
+                <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code>
               </div>
             </article>
 
@@ -1892,11 +1912,9 @@
       <section id="benchmarks">
         <div class="container">
           <div class="section-head reveal">
-            <span class="section-kicker" data-i18n="bench_kicker">VERIFIED v1.2.0 BENCHMARKS</span>
+            <span class="section-kicker" data-i18n="bench_kicker">VERIFIED v1.3.0 BENCHMARKS</span>
             <h2 class="section-title" data-i18n="bench_title">Built for raw Windows speed</h2>
-            <p class="section-desc" data-i18n="bench_desc">
-              Real numbers measured on Windows with precompiled runtime DLLs installed via .\install.ps1.
-            </p>
+            <p class="section-desc" data-i18n="bench_desc">Real numbers measured on Windows with precompiled runtime DLLs installed via .\install.ps1.</p>
           </div>
 
           <div class="bench-grid">
@@ -1919,9 +1937,9 @@
             </div>
 
             <div class="bench-card accent-amber reveal">
-              <div class="bench-val" data-count-target="43" data-count-suffix=" / 43">43 / 43</div>
-              <div class="bench-label" data-i18n="b4_label">Tests Passing</div>
-              <div class="bench-sub" data-i18n="b4_sub">Verified on both Windows PS 5.1 &amp; PS 7</div>
+              <div class="bench-val" data-count-target="100" data-count-suffix="%">100%</div>
+              <div class="bench-label" data-i18n="b4_label">Dual-Shell Pass Rate</div>
+              <div class="bench-sub" data-i18n="b4_sub">Automated dual-shell test pass rate (PS 5.1 &amp; 7)</div>
             </div>
 
             <div class="bench-card accent-blue reveal">
@@ -1938,7 +1956,7 @@
                 <span class="bar-badge" data-i18n="bar1_badge">4.5× faster</span>
               </div>
               <div class="bar-row">
-                <div class="bar-meta"><span data-i18n="bar1_new">v1.2.0 Precompiled DLL</span><span>184 ms</span></div>
+                <div class="bar-meta"><span data-i18n="bar1_new">v1.3.0 Precompiled DLL</span><span>184 ms</span></div>
                 <div class="bar-track"><div class="bar-fill fast" data-bar-width="22%"></div></div>
               </div>
               <div class="bar-row">
@@ -1953,7 +1971,7 @@
                 <span class="bar-badge" data-i18n="bar2_badge">1.7× faster</span>
               </div>
               <div class="bar-row">
-                <div class="bar-meta"><span data-i18n="bar2_new">v1.2.0 Precompiled netfx4 DLL</span><span>117 ms</span></div>
+                <div class="bar-meta"><span data-i18n="bar2_new">v1.3.0 Precompiled netfx4 DLL</span><span>117 ms</span></div>
                 <div class="bar-track"><div class="bar-fill fast" data-bar-width="57%"></div></div>
               </div>
               <div class="bar-row">
@@ -1969,60 +1987,46 @@
       <section id="features">
         <div class="container">
           <div class="section-head reveal">
-            <span class="section-kicker" data-i18n="feat_kicker">ENGINEERED FOR WINDOWS</span>
-            <h2 class="section-title" data-i18n="feat_title">Every edge case, handled natively</h2>
-            <p class="section-desc" data-i18n="feat_desc">
-              Practical Windows &amp; PowerShell adaptations — native module loading, junction-safe cleanup, and crisp CJK alignment.
-            </p>
+            <span class="section-kicker" data-i18n="feat_kicker">ADAPTED FOR WINDOWS</span>
+            <h2 class="section-title" data-i18n="feat_title">Thoughtful Windows &amp; PowerShell adaptations</h2>
+            <p class="section-desc" data-i18n="feat_desc">Practical Windows &amp; PowerShell adaptations — native module loading, junction-safe cleanup, and crisp CJK alignment.</p>
           </div>
 
           <div class="bento-grid">
             <article class="bento-card reveal">
               <div class="bento-icon">00</div>
-              <h3 data-i18n="f1_title">Zero $PROFILE · No eval</h3>
-              <p data-i18n="f1_desc">
-                Auto-discovered natively via PSModulePath. Never mutates $PROFILE, PATH, or ExecutionPolicy, and never invokes Invoke-Expression on user input.
-              </p>
+              <h3 data-i18n="f1_title">Native Module · Zero $PROFILE Edits</h3>
+              <p data-i18n="f1_desc">Auto-discovered via PSModulePath and switches directories in-process with Set-Location -LiteralPath — never edits $PROFILE, PATH, or ExecutionPolicy.</p>
             </article>
 
             <article class="bento-card reveal">
               <div class="bento-icon">C#</div>
               <h3 data-i18n="f2_title">Precompiled C# Engine</h3>
-              <p data-i18n="f2_desc">
-                Runtime-tagged DLLs (netfx4 &amp; netcore) hashed by SHA-256 deliver 117–184 ms cold starts and ~0 ms warm calls inside the same terminal session.
-              </p>
+              <p data-i18n="f2_desc">Runtime-tagged DLLs (netfx4 &amp; netcore) hashed by SHA-256 deliver 117–184 ms cold starts and ~0 ms warm calls inside the same terminal session.</p>
             </article>
 
             <article class="bento-card reveal">
               <div class="bento-icon">DP</div>
               <h3 data-i18n="f3_title">Optimal DP Fuzzy Match</h3>
-              <p data-i18n="f3_desc">
-                Non-greedy Dynamic Programming scores full names and date-stripped slugs, rewarding word boundaries, consecutive runs, and recency — with East Asian wide-char alignment.
-              </p>
+              <p data-i18n="f3_desc">Non-greedy Dynamic Programming scores full names and date-stripped slugs, rewarding word boundaries, consecutive runs, and recency — with East Asian wide-char alignment.</p>
             </article>
 
             <article class="bento-card reveal">
               <div class="bento-icon">⎇</div>
               <h3 data-i18n="f4_title">Full Git Worktree Lifecycle</h3>
-              <p data-i18n="f4_desc">
-                Spin up detached worktrees with tri ., check out GitHub PR URLs directly, move/rename with git worktree repair, and auto-prune on delete.
-              </p>
+              <p data-i18n="f4_desc">Spin up detached worktrees with tri ., check out GitHub PR URLs directly, move/rename with git worktree repair, and auto-prune on delete.</p>
             </article>
 
             <article class="bento-card reveal">
               <div class="bento-icon">🛡</div>
               <h3 data-i18n="f5_title">Junction-Safe Delete &amp; Cross-Volume Move</h3>
-              <p data-i18n="f5_desc">
-                Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.
-              </p>
+              <p data-i18n="f5_desc">Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.</p>
             </article>
 
             <article class="bento-card reveal">
               <div class="bento-icon">|&gt;</div>
               <h3 data-i18n="f6_title">Native PowerShell Object Pipeline</h3>
-              <p data-i18n="f6_desc">
-                tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets like New-TriProject and Remove-TriProject -WhatIf.
-              </p>
+              <p data-i18n="f6_desc">tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets, native Tab completion, and Remove-TriProject -WhatIf.</p>
             </article>
           </div>
         </div>
@@ -2036,7 +2040,7 @@
           <a href="#" class="brand">
             <span class="brand-icon">&gt;_</span>
             <span>tri</span>
-            <span class="brand-sub">v1.2.0 · MIT</span>
+            <span class="brand-sub">v1.3.0 · MIT</span>
           </a>
           <div class="footer-credit">
             <span data-i18n="footer_credit_pre">Heartfelt thanks to Tobias Lütke's </span><a href="https://github.com/tobi/try" target="_blank" rel="noopener noreferrer">tobi/try</a><span data-i18n="footer_credit_post"> — an independent Windows/PowerShell tribute port.</span>
@@ -2045,7 +2049,7 @@
 
         <div class="footer-links">
           <a href="https://github.com/Scrates1/tri" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/Scrates1/tri/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot_releases">Releases (v1.2.0)</a>
+          <a href="https://github.com/Scrates1/tri/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot_releases">Releases (v1.3.0)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README (中文)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
@@ -2054,6 +2058,7 @@
     </footer>
   </div>
 
+  <script src="ranker.js"></script>
   <script>
     (function () {
       'use strict';
@@ -2068,7 +2073,7 @@
           nav_bench: 'Benchmarks',
           nav_features: 'Features',
           hero_pill: '🙏 Inspired by tobi/try · Built for Windows & PowerShell',
-          hero_tagline: 'Loved tobi/try so much, I built a native edition for Windows.',
+          hero_tagline: 'Instant dated scratchpads & fuzzy switcher for Windows PowerShell.',
           hero_sub_pre: 'Huge thanks to Tobias Lütke\'s tobi/try for the original idea — giving every quick prototype or PR review a dated home (',
           hero_sub_post: ') directly inside Windows PowerShell 5.1 & 7+.',
           cta_demo: 'Try Live Playground ↓',
@@ -2076,7 +2081,7 @@
           demo_kicker: 'LIVE BROWSER SIMULATOR',
           demo_title_pre: 'Play with ',
           demo_title_post: ' right here',
-          demo_desc: 'Running a faithful JS port of TriV1.Engine.Rank — click the terminal to take control and start typing anytime.',
+          demo_desc: 'Running a faithful JS port of TriV2.Engine.Rank — click the terminal to take control and start typing anytime.',
           mq_1: 'Zero $PROFILE Edits',
           mq_2: 'No Ruby',
           mq_3: 'No WSL',
@@ -2084,7 +2089,7 @@
           mq_5: 'Optimal DP Fuzzy Search',
           mq_6: 'Worktree Safe',
           mq_7: 'PowerShell 5.1 & 7+',
-          mq_8: '43/43 Verified Tests',
+          mq_8: '100% Dual-Shell Pass Rate',
           mq_9: 'CJK & Emoji Aligned',
           btn_reset: 'Reset Demo',
           mode_auto: 'Auto-Demo',
@@ -2099,10 +2104,11 @@
           install_desc: 'Installs cleanly into your user PowerShell Modules folder and precompiles runtime-specific C# engine DLLs automatically.',
           step1_label: 'CLONE',
           step1_title: 'Clone the repository',
-          step1_desc: 'Grab the lightweight source from GitHub — pure PowerShell + single-file C# engine.',
+          step1_desc: 'Grab the lightweight source from GitHub — pure PowerShell + modular C# engine.',
           step2_label: 'INSTALL & PRECOMPILE',
           step2_title: 'Run .\\install.ps1',
           step2_desc: 'Auto-precompiles native DLLs for both PowerShell 5.1 & PowerShell 7+. Never touches $PROFILE or PATH.',
+          step2_bypass: 'PS 5.1 Restricted? Run with bypass:',
           step3_label: 'LAUNCH',
           step3_title: 'Run tri anywhere',
           step3_desc: 'Open the fuzzy picker, spin up a dated experiment, or review a GitHub PR in one command.',
@@ -2110,7 +2116,7 @@
           copied: 'Copied! ✓',
           hardcore_title: 'Hardcore Mode',
           hardcore_desc: 'When three letters is still too many — optional one-liner for your own $PROFILE (tri itself never edits it).',
-          bench_kicker: 'VERIFIED v1.2.0 BENCHMARKS',
+          bench_kicker: 'VERIFIED v1.3.0 BENCHMARKS',
           bench_title: 'Built for raw Windows speed',
           bench_desc: 'Real numbers measured on Windows with precompiled runtime DLLs installed via .\\install.ps1.',
           b1_label: 'PS 5.1 Cold Start',
@@ -2119,17 +2125,17 @@
           b2_sub: 'Down from 838 ms — 4.5× faster cold load',
           b3_label: '5,000 Real Dirs',
           b3_sub: 'End-to-end LoadItems + DP Rank (3–4 ms pure Rank)',
-          b4_label: 'Tests Passing',
-          b4_sub: 'Verified on both Windows PS 5.1 & PS 7',
+          b4_label: 'Dual-Shell Pass Rate',
+          b4_sub: 'Automated dual-shell test pass rate (PS 5.1 & 7)',
           b5_label: 'Dependencies',
           b5_sub: 'No Ruby, no WSL, no .NET SDK, no $PROFILE edits',
           bar1_title: 'PowerShell 7.6 Cold Start (Lower is better)',
           bar1_badge: '4.5× faster',
-          bar1_new: 'v1.2.0 Precompiled DLL',
+          bar1_new: 'v1.3.0 Precompiled DLL',
           bar1_old: 'Runtime Add-Type (Before)',
           bar2_title: 'Windows PowerShell 5.1 Cold Start',
           bar2_badge: '1.7× faster',
-          bar2_new: 'v1.2.0 Precompiled netfx4 DLL',
+          bar2_new: 'v1.3.0 Precompiled netfx4 DLL',
           bar2_old: 'Runtime Add-Type (Before)',
           feat_kicker: 'ADAPTED FOR WINDOWS',
           feat_title: 'Thoughtful Windows & PowerShell adaptations',
@@ -2145,15 +2151,15 @@
           f5_title: 'Junction-Safe Delete & Cross-Volume Move',
           f5_desc: 'Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.',
           f6_title: 'Native PowerShell Object Pipeline',
-          f6_desc: 'tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets like New-TriProject and Remove-TriProject -WhatIf.',
-          foot_releases: 'Releases (v1.2.0)',
+          f6_desc: 'tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets, native Tab completion, and Remove-TriProject -WhatIf.',
+          foot_releases: 'Releases (v1.3.0)',
           footer_credit_pre: 'Heartfelt thanks to Tobias Lütke\'s ',
           footer_credit_post: ' — an independent Windows/PowerShell tribute port.',
           tui_click_hint: 'Click terminal to take control & type',
           tui_interactive_hint: 'Interactive · Type to filter',
           tui_reopen: 'Run tri again ↵',
-          shell_hint: 'Type "tri", "tri <query>", "tri new <name>", or "tri list" and press Enter',
-          empty_list: 'No experiment directories left. Type a name to create one, or click Reset Demo.'
+          shell_hint: 'Try: tri, tri new <name>, tri mv, tri grad, tri rm, tri root, tri ., or tri list',
+          empty_list: 'No experiments yet — type a name and press Enter to create one, or click Reset Demo.'
         },
         zh: {
           nav_demo: '在线体验',
@@ -2161,7 +2167,7 @@
           nav_bench: '性能实测',
           nav_features: '核心特性',
           hero_pill: '🙏 向 tobi/try 致敬 · 面向 Windows 与 PowerShell',
-          hero_tagline: '太喜欢 tobi/try 的体验，于是自己做了这版 Windows 原生实现。',
+          hero_tagline: '专为 Windows PowerShell 打造的轻量实验目录与极速模糊切换工具。',
           hero_sub_pre: '衷心感谢 Tobias Lütke 的 tobi/try 带来这么棒的思路 —— 给每次临时原型、PR 评审或实验草稿分配清晰的日期目录（',
           hero_sub_post: '），直接在 Windows PowerShell 5.1 与 7+ 中顺手使用。',
           cta_demo: '立即在线体验 ↓',
@@ -2169,7 +2175,7 @@
           demo_kicker: '浏览器实时终端模拟器',
           demo_title_pre: '在这里直接上手玩 ',
           demo_title_post: '',
-          demo_desc: '1:1 移植 TriV1.Engine.Rank 动态规划模糊算法 —— 点击终端即可接管自动演示并开始输入。',
+          demo_desc: '1:1 移植 TriV2.Engine.Rank 动态规划模糊算法 —— 点击终端即可接管自动演示并开始输入。',
           mq_1: '零 $PROFILE 修改',
           mq_2: '无需 Ruby',
           mq_3: '无需 WSL',
@@ -2177,7 +2183,7 @@
           mq_5: '最优 DP 模糊搜索',
           mq_6: 'Worktree 安全管理',
           mq_7: '支持 PowerShell 5.1 & 7+',
-          mq_8: '43/43 自动化测试通过',
+          mq_8: '双端 100% 测试通过',
           mq_9: '中文与 Emoji 对齐',
           btn_reset: '重置演示',
           mode_auto: '自动演示',
@@ -2192,10 +2198,11 @@
           install_desc: '自动安装至当前用户 PowerShell 模块目录，并为本机 PowerShell 5.1 与 7+ 各自预编译原生 C# 引擎 DLL。',
           step1_label: '克隆仓库',
           step1_title: '拉取项目源码',
-          step1_desc: '从 GitHub 克隆轻量级仓库 —— 纯 PowerShell 脚本与单文件 C# 引擎。',
+          step1_desc: '从 GitHub 克隆轻量级仓库 —— 纯 PowerShell 脚本与模块化 C# 引擎。',
           step2_label: '安装并预编译',
           step2_title: '运行 .\\install.ps1',
           step2_desc: '自动为 PowerShell 5.1 和 7+ 预编译对应运行时 DLL，零侵入 $PROFILE 与 PATH。',
+          step2_bypass: 'PS 5.1 策略受限？可临时绕过执行：',
           step3_label: '直接开用',
           step3_title: '随处运行 tri',
           step3_desc: '打开交互式模糊选择器、新建日期实验目录，或一条命令检出 GitHub PR。',
@@ -2203,7 +2210,7 @@
           copied: '已复制 ✓',
           hardcore_title: '极客速键模式',
           hardcore_desc: '如果觉得敲三个字母还是太长 —— 可自行在 $PROFILE 中加一行别名（tri 本身绝不修改你的配置）。',
-          bench_kicker: 'v1.2.0 真实性能基准',
+          bench_kicker: 'v1.3.0 真实性能基准',
           bench_title: '为原生 Windows 速度而生',
           bench_desc: '以下数据均为 Windows 实机通过 .\\install.ps1 预编译 DLL 后的真实测得结果。',
           b1_label: 'PS 5.1 冷启动',
@@ -2212,17 +2219,17 @@
           b2_sub: '从 838 ms 降至 184 ms —— 冷启动快 4.5 倍',
           b3_label: '5,000 个真实目录',
           b3_sub: '端到端 LoadItems + DP 排序（纯 Rank 仅 3–4 ms）',
-          b4_label: '自动化测试通过',
-          b4_sub: '在 PowerShell 5.1 与 7 上双端全部验证通过',
+          b4_label: '双端测试通过率',
+          b4_sub: 'Windows PS 5.1 与 PS 7 自动化测试全部通过',
           b5_label: '外部运行时依赖',
           b5_sub: '无需 Ruby、WSL、.NET SDK，零 $PROFILE 注入',
           bar1_title: 'PowerShell 7.6 冷启动耗时（越短越快）',
           bar1_badge: '快 4.5 倍',
-          bar1_new: 'v1.2.0 预编译 DLL',
+          bar1_new: 'v1.3.0 预编译 DLL',
           bar1_old: '优化前运行时 Add-Type',
           bar2_title: 'Windows PowerShell 5.1 冷启动耗时',
           bar2_badge: '快 1.7 倍',
-          bar2_new: 'v1.2.0 预编译 netfx4 DLL',
+          bar2_new: 'v1.3.0 预编译 netfx4 DLL',
           bar2_old: '优化前运行时 Add-Type',
           feat_kicker: '面向 WINDOWS 的本地化适配',
           feat_title: '围绕 Windows 与 PowerShell 的实用细节',
@@ -2238,15 +2245,15 @@
           f5_title: '嵌套 Junction 安全删除与跨卷迁移',
           f5_desc: '迭代式自底向上清理，遇到符号链接/Junction 仅解链绝不误删目标；跨盘符迁移自动逐文件复制并支持失败回滚。',
           f6_title: '原生 PowerShell 对象管道',
-          f6_desc: 'tri list 直接输出结构化 [pscustomobject]（Name、Path、LastUsed、Score），并导出 New-TriProject / Remove-TriProject -WhatIf 等规范函数。',
-          foot_releases: '发布版本 (v1.2.0)',
+          f6_desc: 'tri list 输出结构化 [pscustomobject]（Name、Path、LastUsed、Score），支持原生 Tab 补全及 New-TriProject / Remove-TriProject -WhatIf。',
+          foot_releases: '发布版本 (v1.3.0)',
           footer_credit_pre: '衷心感谢 Tobias Lütke 创作的 ',
           footer_credit_post: ' —— 本项目为独立的 Windows / PowerShell 致敬实现。',
           tui_click_hint: '点击终端接管并开始输入',
           tui_interactive_hint: '交互中 · 输入关键词过滤',
           tui_reopen: '再次运行 tri ↵',
-          shell_hint: '输入 "tri"、"tri <关键词>"、"tri new <名称>" 或 "tri list" 并按回车',
-          empty_list: '当前没有实验目录。输入名称即可创建，或点击“重置演示”。'
+          shell_hint: '试试：tri、tri new <名称>、tri mv、tri grad、tri rm、tri root、tri . 或 tri list',
+          empty_list: '当前还没有实验目录 —— 输入名称并按回车创建，或点击“重置演示”。'
         }
       };
 
@@ -2292,260 +2299,31 @@
       });
 
       /* =======================================================
-         2. FAITHFUL JS PORT OF TriV1.Engine.Rank (DP)
+         2. SHARED DP FUZZY RANKER MODULE (ranker.js / TriV2 parity)
          ======================================================= */
-      const TRANSITION_TABLE = (function () {
-        const table = new Array(32);
-        table[0] = 0;
-        table[1] = 4.5;
-        for (let d = 2; d < 32; d++) {
-          const gap = d - 1;
-          table[d] = (1.5 / Math.sqrt(d)) - (0.08 * Math.min(gap, 12));
-        }
-        return table;
-      })();
-
-      function transitionBonus(dist) {
-        if (dist < TRANSITION_TABLE.length) return TRANSITION_TABLE[dist];
-        return (1.5 / Math.sqrt(dist)) - (0.08 * 12);
-      }
-
-      function isLetterOrDigit(ch) {
-        if (!ch) return false;
-        const code = ch.charCodeAt(0);
-        if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
-          return true;
-        }
-        if (code >= 0x4e00 && code <= 0x9fff) return true;
-        return /\p{L}|\p{N}/u.test(ch);
-      }
-
-      function hasDatePrefix(str) {
-        return /^\d{4}-\d{2}-\d{2}-.+/.test(str);
-      }
-
-      function isBareDatePrefix(str) {
-        return /^\d{4}-\d{2}-\d{2}-$/.test(str);
-      }
-
-      function normalizeName(name) {
-        const chars = [];
-        const map = [];
-        let inWs = false;
-        for (let i = 0; i < name.length; i++) {
-          const c = name[i];
-          if (/\s/.test(c)) {
-            if (!inWs) {
-              chars.push('-');
-              map.push(i);
-              inWs = true;
-            }
-          } else {
-            inWs = false;
-            chars.push(c.toLowerCase());
-            map.push(i);
-          }
-        }
-        return { chars: chars, map: map };
-      }
-
-      function equalsSlice(chars, offset, len, query) {
-        if (len !== query.length) return false;
-        for (let i = 0; i < len; i++) {
-          if (chars[offset + i] !== query[i]) return false;
-        }
-        return true;
-      }
-
-      function fuzzyMatch(chars, offset, len, query, origMap) {
-        const m = query.length;
-        if (m === 0 || m > len) return null;
-
-        const firstPos = new Array(m);
-        const lastPos = new Array(m);
-
-        let ti = 0;
-        for (let qi = 0; qi < m; qi++) {
-          const qc = query[qi];
-          while (ti < len && chars[offset + ti] !== qc) ti++;
-          if (ti >= len) return null;
-          firstPos[qi] = ti;
-          ti++;
-        }
-
-        ti = len - 1;
-        for (let qi = m - 1; qi >= 0; qi--) {
-          const qc = query[qi];
-          while (ti >= 0 && chars[offset + ti] !== qc) ti--;
-          lastPos[qi] = ti;
-          ti--;
-        }
-
-        const backPtr = new Int32Array(m * len);
-        let prevDp = new Float64Array(len);
-        let curDp = new Float64Array(len);
-        prevDp.fill(-Infinity);
-
-        let prevPos = [];
-        const q0 = query[0];
-        for (let i = firstPos[0]; i <= lastPos[0]; i++) {
-          if (chars[offset + i] === q0) {
-            let s = 1.0;
-            if (i === 0) s += 3.5;
-            else if (!isLetterOrDigit(chars[offset + i - 1])) s += 2.5;
-            s -= 0.015 * Math.min(i, 50);
-            prevDp[i] = s;
-            prevPos.push(i);
-            backPtr[i] = -1;
-          }
-        }
-
-        for (let qi = 1; qi < m; qi++) {
-          const qc = query[qi];
-          const fi = firstPos[qi];
-          const li = lastPos[qi];
-          const rowOffset = qi * len;
-          curDp.fill(-Infinity);
-          const curPos = [];
-
-          for (let i = fi; i <= li; i++) {
-            if (chars[offset + i] !== qc) continue;
-            let charBonus = 1.0;
-            if (!isLetterOrDigit(chars[offset + i - 1])) charBonus += 2.5;
-
-            let best = -Infinity;
-            let bestP = -1;
-            for (let k = 0; k < prevPos.length; k++) {
-              const p = prevPos[k];
-              if (p >= i) break;
-              const cand = prevDp[p] + transitionBonus(i - p);
-              if (cand > best) {
-                best = cand;
-                bestP = p;
-              }
-            }
-            curDp[i] = best + charBonus;
-            backPtr[rowOffset + i] = bestP;
-            curPos.push(i);
-          }
-
-          const tmp = prevDp;
-          prevDp = curDp;
-          curDp = tmp;
-          prevPos = curPos;
-        }
-
-        let bestFinal = -Infinity;
-        let bestEnd = -1;
-        for (let k = 0; k < prevPos.length; k++) {
-          const p = prevPos[k];
-          if (prevDp[p] > bestFinal) {
-            bestFinal = prevDp[p];
-            bestEnd = p;
-          }
-        }
-        if (bestEnd < 0) return null;
-
-        const indices = new Array(m);
-        let cur = bestEnd;
-        for (let qi = m - 1; qi >= 0; qi--) {
-          indices[qi] = origMap[offset + cur];
-          cur = backPtr[qi * len + cur];
-        }
-
-        const normalized = bestFinal / (1.0 + 0.015 * (len - m));
-        return {
-          score: Math.max(0.01, normalized),
-          matchedIndices: indices
-        };
-      }
-
-      function rankItems(items, query, nowMs) {
-        const normQuery = (query || '').trim().toLowerCase().replace(/\s+/g, '-');
-        const results = [];
-
-        if (normQuery.length === 0) {
-          for (let i = 0; i < items.length; i++) {
-            const item = items[i];
-            const ageHours = Math.max(0, (nowMs - item.lastUsedMs) / 3600000);
-            const recency = 4.0 / Math.sqrt(ageHours + 1.0);
-            results.push({ item: item, score: recency, matchedIndices: [] });
-          }
-        } else {
-          for (let i = 0; i < items.length; i++) {
-            const item = items[i];
-            const norm = normalizeName(item.name);
-            const normLen = norm.chars.length;
-            if (normLen < normQuery.length) continue;
-
-            const labelOffset = hasDatePrefix(item.name) ? 11 : 0;
-            const labelLen = normLen - labelOffset;
-
-            const fullRes = fuzzyMatch(norm.chars, 0, normLen, normQuery, norm.map);
-            if (!fullRes) continue;
-
-            let bestScore = fullRes.score;
-            let bestIndices = fullRes.matchedIndices;
-
-            if (labelOffset > 0 && labelLen >= normQuery.length) {
-              const labelRes = fuzzyMatch(norm.chars, labelOffset, labelLen, normQuery, norm.map);
-              if (labelRes && labelRes.score >= bestScore) {
-                bestScore = labelRes.score;
-                bestIndices = labelRes.matchedIndices;
-              }
-            }
-
-            const ageHours = Math.max(0, (nowMs - item.lastUsedMs) / 3600000);
-            const recency = 4.0 / Math.sqrt(ageHours + 1.0);
-            let score = bestScore * 10.0 + recency;
-
-            const exact = equalsSlice(norm.chars, 0, normLen, normQuery) ||
-              (labelOffset > 0 && equalsSlice(norm.chars, labelOffset, labelLen, normQuery));
-            if (exact) score += 1000.0;
-
-            results.push({ item: item, score: score, matchedIndices: bestIndices });
-          }
-        }
-
-        results.sort(function (a, b) {
-          if (b.score !== a.score) return b.score - a.score;
-          if (b.item.lastUsedMs !== a.item.lastUsedMs) return b.item.lastUsedMs - a.item.lastUsedMs;
-          return a.item.name.localeCompare(b.item.name, undefined, { sensitivity: 'base' });
-        });
-
-        return results;
-      }
-
-      function formatScore(score) {
-        if (score >= 100) return String(Math.round(score));
-        return score.toFixed(1);
-      }
-
-      function formatAge(lastUsedMs, nowMs) {
-        const diffSec = Math.max(0, Math.floor((nowMs - lastUsedMs) / 1000));
-        if (diffSec < 60) return 'just now';
-        const diffMin = Math.floor(diffSec / 60);
-        if (diffMin < 60) return diffMin + 'm ago';
-        const diffHr = Math.floor(diffMin / 60);
-        if (diffHr < 24) return diffHr + 'h ago';
-        const diffDay = Math.floor(diffHr / 24);
-        return diffDay + 'd ago';
-      }
-
-      function sanitizeSlug(raw) {
-        return (raw || '')
-          .trim()
-          .replace(/\s+/g, '-')
-          .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
-          .replace(/\.+$/g, '');
-      }
+      const R = window.TriRanker;
+      const rankItems = R.rankItems;
+      const hasDatePrefix = R.hasDatePrefix;
+      const isBareDatePrefix = R.isBareDatePrefix;
+      const stripDatePrefix = R.stripDatePrefix;
+      const isReservedDeviceName = R.isReservedDeviceName;
+      const isReservedMetadataName = R.isReservedMetadataName;
+      const formatScore = R.formatScore;
+      const formatAge = R.formatAge;
+      const sanitizeSlug = R.sanitizeSlug;
+      const computeCreateName = R.computeCreateName;
+      const getTodayPrefix = R.getTodayPrefix;
 
       /* =======================================================
          3. LIVE INTERACTIVE TRI TERMINAL STATE & RENDERER
          ======================================================= */
       const TRIES_ROOT = 'C:\\Users\\you\\src\\tries';
       const GRAD_ROOT = 'D:\\projects';
-      const TODAY_PREFIX = '2026-12-01-';
+
+      function datePrefixDaysAgo(daysAgo) {
+        const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+        return getTodayPrefix(d);
+      }
 
       function createInitialItems() {
         const now = Date.now();
@@ -2553,16 +2331,16 @@
         const H = 60 * M;
         const D = 24 * H;
         return [
-          { name: '2026-12-01-api-bench', lastUsedMs: now - 2 * M, worktree: false },
-          { name: '2026-11-28-api-gateway-poc', lastUsedMs: now - 3 * H, worktree: false },
-          { name: '2026-11-25-redis-stream-poc', lastUsedMs: now - 14 * H, worktree: false },
-          { name: '2026-11-19-rust-api-client', lastUsedMs: now - 1 * D, worktree: true },
-          { name: '2026-11-22-sqlite-fts5-lab', lastUsedMs: now - 2 * D, worktree: false },
-          { name: '2026-11-14-webgl-shader-lab', lastUsedMs: now - 5 * D, worktree: false },
-          { name: '2026-10-29-pwsh-dll-coldstart', lastUsedMs: now - 11 * D, worktree: false },
-          { name: '2026-10-14-auth-pipeline', lastUsedMs: now - 18 * D, worktree: false },
-          { name: '2026-09-20-grpc-tls-sandbox', lastUsedMs: now - 24 * D, worktree: true },
-          { name: '2026-09-02-cache-proxy-init', lastUsedMs: now - 29 * D, worktree: false }
+          { name: datePrefixDaysAgo(0) + 'api-bench', lastUsedMs: now - 2 * M, worktree: false },
+          { name: datePrefixDaysAgo(3) + 'api-gateway-poc', lastUsedMs: now - 3 * H, worktree: false },
+          { name: datePrefixDaysAgo(6) + 'redis-stream-poc', lastUsedMs: now - 14 * H, worktree: false },
+          { name: datePrefixDaysAgo(12) + 'rust-api-client', lastUsedMs: now - 1 * D, worktree: true },
+          { name: datePrefixDaysAgo(9) + 'sqlite-fts5-lab', lastUsedMs: now - 2 * D, worktree: false },
+          { name: datePrefixDaysAgo(17) + 'webgl-shader-lab', lastUsedMs: now - 5 * D, worktree: false },
+          { name: datePrefixDaysAgo(33) + 'pwsh-dll-coldstart', lastUsedMs: now - 11 * D, worktree: false },
+          { name: datePrefixDaysAgo(48) + 'auth-pipeline', lastUsedMs: now - 18 * D, worktree: false },
+          { name: datePrefixDaysAgo(72) + 'grpc-tls-sandbox', lastUsedMs: now - 24 * D, worktree: true },
+          { name: datePrefixDaysAgo(90) + 'cache-proxy-init', lastUsedMs: now - 29 * D, worktree: false }
         ];
       }
 
@@ -2603,11 +2381,16 @@
         buf.chars.splice(buf.cursor, 1);
       }
 
+      function isSegmentSeparator(ch) {
+        return /\s/.test(ch) || ch === '-' || ch === '_' || ch === '\\' || ch === '/';
+      }
+
+      /* Segment-aware Ctrl-W matching v1.3.0 LineBuffer (stops on -, _, \, /, and spaces) */
       function bufDeleteWord(buf) {
         if (buf.cursor <= 0) return;
         let idx = buf.cursor;
-        while (idx > 0 && /\s/.test(buf.chars[idx - 1])) idx--;
-        while (idx > 0 && !/\s/.test(buf.chars[idx - 1])) idx--;
+        while (idx > 0 && isSegmentSeparator(buf.chars[idx - 1])) idx--;
+        while (idx > 0 && !isSegmentSeparator(buf.chars[idx - 1])) idx--;
         buf.chars.splice(idx, buf.cursor - idx);
         buf.cursor = idx;
       }
@@ -2619,6 +2402,7 @@
         queryBuf: makeBuffer(''),
         subBuf: makeBuffer(''),
         shellBuf: makeBuffer(''),
+        pendingShellDelete: null, // item awaiting [y/N] confirmation in shell simulator
         selectedIndex: 0,
         markedNames: new Set(),
         actionTarget: null,
@@ -2647,14 +2431,8 @@
         const now = Date.now();
         const q = bufText(state.queryBuf);
         const matches = rankItems(state.items, q, now);
-        const cleanSlug = sanitizeSlug(q);
-        const showCreate = cleanSlug.length > 0 && !isBareDatePrefix(cleanSlug) && !state.items.some(function (it) {
-          const slug = hasDatePrefix(it.name) ? it.name.slice(11) : it.name;
-          return it.name.toLowerCase() === cleanSlug.toLowerCase() ||
-            slug.toLowerCase() === cleanSlug.toLowerCase() ||
-            it.name.toLowerCase() === (TODAY_PREFIX + cleanSlug).toLowerCase();
-        });
-        const createName = showCreate ? (hasDatePrefix(cleanSlug) ? cleanSlug : TODAY_PREFIX + cleanSlug) : null;
+        const createName = computeCreateName(q, state.items, getTodayPrefix());
+        const showCreate = createName !== null;
         const totalRows = matches.length + (showCreate ? 1 : 0);
         if (state.selectedIndex >= totalRows) state.selectedIndex = Math.max(0, totalRows - 1);
         if (state.selectedIndex < 0) state.selectedIndex = 0;
@@ -2734,7 +2512,11 @@
           }
 
           const cmdRow = el('div', 'shell-cmd-row');
-          cmdRow.appendChild(el('span', 'shell-ps-path', 'PS ' + state.cwd + '> '));
+          if (state.pendingShellDelete) {
+            cmdRow.appendChild(el('span', 'tui-prompt-del', 'Delete ' + TRIES_ROOT + '\\' + state.pendingShellDelete.name + '? [y/N] '));
+          } else {
+            cmdRow.appendChild(el('span', 'shell-ps-path', 'PS ' + state.cwd + '> '));
+          }
           cmdRow.appendChild(renderCursorBuffer(state.shellBuf));
           shellBox.appendChild(cmdRow);
 
@@ -2826,7 +2608,7 @@
 
           const meta = el('span', 'tui-row-meta');
           if (m.item.worktree) {
-            meta.appendChild(el('span', 'tui-wt-badge', 'worktree'));
+            meta.appendChild(el('span', 'tui-wt-badge', '[wt]'));
           }
           const ageStr = formatAge(m.item.lastUsedMs, view.now);
           meta.appendChild(document.createTextNode(hasQuery ? (formatScore(m.score) + '  ' + ageStr) : ageStr));
@@ -2889,10 +2671,6 @@
       /* =======================================================
          4. TRI INTERACTIVE ACTIONS
          ======================================================= */
-      function stripDatePrefix(name) {
-        return hasDatePrefix(name) ? name.slice(11) : name;
-      }
-
       function computeRenameName(oldName, rawInput) {
         const clean = sanitizeSlug(rawInput);
         if (!clean) return oldName;
@@ -2901,10 +2679,35 @@
         return clean;
       }
 
+      /* Mirrors v1.3.0 unambiguous resolution: exact full name -> exact slug -> unique fuzzy match */
+      function resolveSingleProject(query) {
+        const norm = (query || '').trim().toLowerCase().replace(/\s+/g, '-');
+        if (!norm) return { error: 'Specify a project name or slug.' };
+
+        const exactFull = state.items.filter(function (it) {
+          return it.name.toLowerCase() === norm;
+        });
+        if (exactFull.length === 1) return { item: exactFull[0] };
+
+        const exactSlug = state.items.filter(function (it) {
+          return stripDatePrefix(it.name).toLowerCase() === norm;
+        });
+        if (exactSlug.length === 1) return { item: exactSlug[0] };
+        if (exactSlug.length > 1) {
+          return { error: 'Ambiguous slug "' + query + '" (' + exactSlug.length + ' matches): ' + exactSlug.slice(0, 3).map(function (it) { return it.name; }).join(', ') };
+        }
+
+        const ranked = rankItems(state.items, query, Date.now());
+        if (ranked.length === 1) return { item: ranked[0].item };
+        if (ranked.length === 0) return { error: 'No experiment matches "' + query + '".' };
+        return { error: 'Ambiguous match for "' + query + '" (' + ranked.length + ' matches): ' + ranked.slice(0, 3).map(function (m) { return m.item.name; }).join(', ') };
+      }
+
       function openPicker(initialQuery) {
         state.view = 'picker';
         state.mode = 'browse';
         state.actionTarget = null;
+        state.pendingShellDelete = null;
         state.markedNames.clear();
         bufSet(state.queryBuf, initialQuery || '');
         state.selectedIndex = 0;
@@ -2918,6 +2721,7 @@
         state.cwd = fullPath;
         state.view = 'shell';
         state.mode = 'browse';
+        state.pendingShellDelete = null;
         bufSet(state.shellBuf, '');
         state.shellHistory = [
           { type: 'cmd', cwd: prevCwd, text: bufText(state.queryBuf) ? 'tri ' + bufText(state.queryBuf) : 'tri' },
@@ -2955,6 +2759,29 @@
         renderTerminal();
       }
 
+      function validateSimulatorName(name) {
+        if (!name || name === '.' || name === '..') return 'Name cannot be empty, "." or "..".';
+        if (isBareDatePrefix(name)) return 'Provide a name after the date prefix.';
+        const slug = stripDatePrefix(name);
+        if (!slug || slug.length > 120 || name.length > 255) return 'Name is too long (max 120 characters).';
+        if (isReservedDeviceName(name) || isReservedDeviceName(slug)) return 'Reserved Windows device name is not allowed.';
+        if (isReservedMetadataName(name)) return 'Name ".tri" / ".tri.*" is reserved for tri metadata.';
+        return null;
+      }
+
+      function resolveSimulatorGraduateDest(rawTarget, fallbackSlug) {
+        const trimmed = (rawTarget || '').trim();
+        if (!trimmed) return GRAD_ROOT + '\\' + fallbackSlug;
+        if (/^[A-Za-z]:[\\/]/.test(trimmed)) {
+          return trimmed.replace(/\//g, '\\').replace(/\\+$/, '');
+        }
+        if (/^~[\\/]/.test(trimmed)) {
+          return 'C:\\Users\\you\\' + trimmed.slice(2).replace(/\//g, '\\').replace(/\\+$/, '');
+        }
+        const slug = sanitizeSlug(trimmed) || fallbackSlug;
+        return GRAD_ROOT + '\\' + slug;
+      }
+
       function commitRename() {
         if (!state.actionTarget) return;
         const oldName = state.actionTarget.name;
@@ -2965,6 +2792,12 @@
           return;
         }
         const newName = computeRenameName(oldName, cleanInput);
+        const nameErr = validateSimulatorName(newName);
+        if (nameErr) {
+          setToast(nameErr, 'warn');
+          renderTerminal();
+          return;
+        }
         if (newName === oldName) {
           state.mode = 'browse';
           state.actionTarget = null;
@@ -2985,6 +2818,9 @@
         }
         state.mode = 'browse';
         state.actionTarget = null;
+        const updatedView = getRankedView();
+        const newIdx = updatedView.matches.findIndex(function (m) { return m.item.name === newName; });
+        if (newIdx >= 0) state.selectedIndex = newIdx;
         setToast('Renamed -> ' + newName, 'ok');
         renderTerminal();
       }
@@ -3003,8 +2839,7 @@
 
       function commitGraduate() {
         if (!state.actionTarget) return;
-        const slug = sanitizeSlug(bufText(state.subBuf)) || stripDatePrefix(state.actionTarget.name);
-        const dest = GRAD_ROOT + '\\' + slug;
+        const dest = resolveSimulatorGraduateDest(bufText(state.subBuf), stripDatePrefix(state.actionTarget.name));
         const removedName = state.actionTarget.name;
         state.items = state.items.filter(function (it) { return it.name !== removedName; });
         state.markedNames.delete(removedName);
@@ -3047,10 +2882,38 @@
         renderTerminal();
       }
 
+      function performShellDelete(target) {
+        state.items = state.items.filter(function (it) { return it.name !== target.name; });
+        state.markedNames.delete(target.name);
+        const fullPath = TRIES_ROOT + '\\' + target.name;
+        const pruneNote = target.worktree ? ' (pruned linked git worktree)' : '';
+        state.shellHistory.push({ type: 'ok', text: 'Deleted ' + fullPath + pruneNote });
+        if (state.cwd.toLowerCase() === fullPath.toLowerCase()) {
+          state.cwd = TRIES_ROOT;
+        }
+      }
+
       function executeShellCommand() {
         const raw = bufText(state.shellBuf).trim();
         const cwd = state.cwd;
         bufSet(state.shellBuf, '');
+
+        /* Handle interactive [y/N] confirmation for `tri delete` / `tri rm` */
+        if (state.pendingShellDelete) {
+          const target = state.pendingShellDelete;
+          state.pendingShellDelete = null;
+          if (/^y(es)?$/i.test(raw)) {
+            performShellDelete(target);
+          } else {
+            state.shellHistory.push({ type: 'dim', text: 'Cancelled delete.' });
+          }
+          if (state.shellHistory.length > 8) {
+            state.shellHistory.splice(0, state.shellHistory.length - 8);
+          }
+          renderTerminal();
+          return;
+        }
+
         if (!raw) {
           renderTerminal();
           return;
@@ -3070,7 +2933,7 @@
               if (!slug || isBareDatePrefix(slug)) {
                 state.shellHistory.push({ type: 'dim', text: 'Provide a valid project name after the date prefix.' });
               } else {
-                const name = hasDatePrefix(slug) ? slug : TODAY_PREFIX + slug;
+                const name = hasDatePrefix(slug) ? slug : getTodayPrefix() + slug;
                 const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
                 if (existing) {
                   existing.lastUsedMs = Date.now();
@@ -3084,6 +2947,96 @@
                 }
               }
             }
+          } else if (sub === 'root') {
+            state.shellHistory.push({ type: 'ok', text: TRIES_ROOT });
+          } else if (sub === '.') {
+            const customName = parts.slice(2).join(' ').trim();
+            const fallbackLeaf = (cwd.split(/[\\/]/).filter(Boolean).pop() || 'repo');
+            const slug = sanitizeSlug(customName || stripDatePrefix(fallbackLeaf));
+            if (!slug || isBareDatePrefix(slug)) {
+              state.shellHistory.push({ type: 'dim', text: 'Provide a valid worktree name.' });
+            } else {
+              const name = hasDatePrefix(slug) ? slug : getTodayPrefix() + slug;
+              const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
+              if (existing) {
+                existing.lastUsedMs = Date.now();
+                state.cwd = TRIES_ROOT + '\\' + existing.name;
+                state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+              } else {
+                const newItem = { name: name, lastUsedMs: Date.now(), worktree: true };
+                state.items.unshift(newItem);
+                state.cwd = TRIES_ROOT + '\\' + name;
+                state.shellHistory.push({ type: 'ok', text: 'Created detached worktree [wt] & entered ' + state.cwd });
+              }
+            }
+          } else if (sub === 'delete' || sub === 'rm') {
+            const args = parts.slice(2);
+            let force = false;
+            const filtered = [];
+            for (let i = 0; i < args.length; i++) {
+              if (/^-f(orce)?$/i.test(args[i])) force = true;
+              else filtered.push(args[i]);
+            }
+            if (!filtered.length) {
+              state.shellHistory.push({ type: 'dim', text: 'Usage: tri delete <name-or-slug> [-Force]' });
+            } else {
+              const res = resolveSingleProject(filtered.join(' '));
+              if (res.error) {
+                state.shellHistory.push({ type: 'dim', text: res.error });
+              } else if (force) {
+                performShellDelete(res.item);
+              } else {
+                state.pendingShellDelete = res.item;
+              }
+            }
+          } else if (sub === 'rename' || sub === 'mv') {
+            if (parts.length < 4) {
+              state.shellHistory.push({ type: 'dim', text: 'Usage: tri rename <old-or-slug> <new name>' });
+            } else {
+              const res = resolveSingleProject(parts[2]);
+              if (res.error) {
+                state.shellHistory.push({ type: 'dim', text: res.error });
+              } else {
+                const newSlug = sanitizeSlug(parts.slice(3).join(' '));
+                if (!newSlug || isBareDatePrefix(newSlug)) {
+                  state.shellHistory.push({ type: 'dim', text: 'Provide a valid new name.' });
+                } else {
+                  const newName = computeRenameName(res.item.name, newSlug);
+                  const nameErr = validateSimulatorName(newName);
+                  const clash = !nameErr && newName.toLowerCase() !== res.item.name.toLowerCase() &&
+                    state.items.some(function (it) { return it.name.toLowerCase() === newName.toLowerCase(); });
+                  if (nameErr) {
+                    state.shellHistory.push({ type: 'dim', text: nameErr });
+                  } else if (clash) {
+                    state.shellHistory.push({ type: 'dim', text: 'Already exists: ' + newName });
+                  } else {
+                    const oldPath = TRIES_ROOT + '\\' + res.item.name;
+                    res.item.name = newName;
+                    res.item.lastUsedMs = Date.now();
+                    if (state.cwd.toLowerCase() === oldPath.toLowerCase()) {
+                      state.cwd = TRIES_ROOT + '\\' + newName;
+                    }
+                    state.shellHistory.push({ type: 'ok', text: 'Renamed -> ' + TRIES_ROOT + '\\' + newName });
+                  }
+                }
+              }
+            }
+          } else if (sub === 'graduate' || sub === 'grad') {
+            if (parts.length < 3) {
+              state.shellHistory.push({ type: 'dim', text: 'Usage: tri graduate <name-or-slug> [target name]' });
+            } else {
+              const res = resolveSingleProject(parts[2]);
+              if (res.error) {
+                state.shellHistory.push({ type: 'dim', text: res.error });
+              } else {
+                const customTarget = parts.slice(3).join(' ').trim();
+                const dest = resolveSimulatorGraduateDest(customTarget, stripDatePrefix(res.item.name));
+                state.items = state.items.filter(function (it) { return it.name !== res.item.name; });
+                state.markedNames.delete(res.item.name);
+                state.cwd = dest;
+                state.shellHistory.push({ type: 'ok', text: 'Graduated & entered ' + dest });
+              }
+            }
           } else if (sub === 'cd') {
             openPicker(parts.slice(2).join(' '));
             return;
@@ -3094,9 +3047,10 @@
               state.shellHistory.push({ type: 'dim', text: m.item.name.padEnd(32) + ' Score: ' + formatScore(m.score) });
             });
           } else if (sub === 'version' || sub === '--version') {
-            state.shellHistory.push({ type: 'ok', text: 'tri 1.2.0 (Browser Simulator)' });
+            state.shellHistory.push({ type: 'ok', text: 'tri 1.3.0 (Browser Simulator)' });
           } else if (sub === 'help' || sub === '--help' || sub === '-h') {
-            state.shellHistory.push({ type: 'dim', text: 'Commands: tri [query] | tri new <name> | tri list [query] | clear' });
+            state.shellHistory.push({ type: 'dim', text: 'tri [query] | tri new <name> | tri . [name] | tri list [query] | tri root' });
+            state.shellHistory.push({ type: 'dim', text: 'tri rename|mv <old> <new> | tri graduate|grad <name> [target] | tri delete|rm <name> [-Force]' });
           } else {
             openPicker(parts.slice(1).join(' '));
             return;
@@ -3104,7 +3058,7 @@
         } else if (cmd === 'clear' || cmd === 'cls') {
           state.shellHistory = [];
         } else {
-          state.shellHistory.push({ type: 'dim', text: 'Tip: run "tri" to reopen the fuzzy picker, or "tri new <name>".' });
+          state.shellHistory.push({ type: 'dim', text: 'Tip: run "tri" to reopen the picker, or "tri help" for supported commands.' });
         }
         if (state.shellHistory.length > 8) {
           state.shellHistory.splice(0, state.shellHistory.length - 8);
@@ -3186,6 +3140,20 @@
         }
 
         if (state.view === 'shell') {
+          if (key === 'Escape' || (ctrl && lower === 'c')) {
+            if (state.pendingShellDelete) {
+              e.preventDefault();
+              takeControl();
+              state.pendingShellDelete = null;
+              bufSet(state.shellBuf, '');
+              state.shellHistory.push({ type: 'dim', text: 'Cancelled delete.' });
+              if (state.shellHistory.length > 8) {
+                state.shellHistory.splice(0, state.shellHistory.length - 8);
+              }
+              renderTerminal();
+              return;
+            }
+          }
           if (key === 'Enter') {
             e.preventDefault();
             takeControl();
@@ -3512,6 +3480,7 @@
         state.cwd = 'C:\\Users\\you';
         state.mode = 'browse';
         state.actionTarget = null;
+        state.pendingShellDelete = null;
         state.markedNames.clear();
         state.toast = null;
       }

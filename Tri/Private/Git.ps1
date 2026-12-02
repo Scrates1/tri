@@ -174,12 +174,20 @@ function New-TriClone {
     if ([string]::IsNullOrWhiteSpace($Repository) -or $Repository.StartsWith('-')) { throw 'Provide a Git URL or local repository path.' }
     $cloneSource = $Repository
     $pullRequest = $null
+    $prDefaultName = $null
     if ($Repository -match '^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)(?:/(?:files|commits|checks|changes))?/?(?:\?[^#]*)?(?:#.*)?$') {
-        $cloneSource = 'https://github.com/{0}/{1}.git' -f $Matches[1], ($Matches[2] -replace '\.git$','')
+        $prOwner = $Matches[1]
+        $prRepo = $Matches[2] -replace '\.git$',''
+        $cloneSource = 'https://github.com/{0}/{1}.git' -f $prOwner, $prRepo
         $pullRequest = $Matches[3]
+        $prDefaultName = '{0}-{1}-pr-{2}' -f $prOwner, $prRepo, $pullRequest
     }
     if ([string]::IsNullOrWhiteSpace($Name)) {
-        $Name = Get-TriCloneDefaultName -CloneSource $cloneSource
+        if ($prDefaultName) {
+            $Name = $prDefaultName
+        } else {
+            $Name = Get-TriCloneDefaultName -CloneSource $cloneSource
+        }
     }
     $destination = Join-Path $Root (Get-TriDatedName $Name)
     if (Test-Path -LiteralPath $destination) { throw "Already exists: $destination" }

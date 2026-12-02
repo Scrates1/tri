@@ -1,10 +1,21 @@
-﻿function Get-TriRoot {
+﻿function Expand-TriHomePath {
+    param([string]$Path)
+    if ([string]::IsNullOrEmpty($Path)) { return $Path }
+    $trimmed = $Path.Trim()
+    if ($trimmed -eq '~') { return $HOME }
+    if ($trimmed.StartsWith('~/') -or $trimmed.StartsWith('~\')) {
+        $rest = $trimmed.Substring(2)
+        if ([string]::IsNullOrEmpty($rest)) { return $HOME }
+        return (Join-Path $HOME $rest)
+    }
+    return $trimmed
+}
+
+function Get-TriRoot {
     param([string]$Path)
     if ([string]::IsNullOrWhiteSpace($Path)) { $Path = $env:TRI_PATH }
     if ([string]::IsNullOrWhiteSpace($Path)) { $Path = Join-Path $HOME 'src/tries' }
-    $Path = $Path.Trim()
-    if ($Path -eq '~') { $Path = $HOME }
-    elseif ($Path.StartsWith('~/') -or $Path.StartsWith('~\')) { $Path = Join-Path $HOME $Path.Substring(2) }
+    $Path = Expand-TriHomePath $Path
     $provider = $null
     $drive = $null
     $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path, [ref]$provider, [ref]$drive)
@@ -30,9 +41,7 @@ function Get-TriGraduateRoot {
             $target = $parent
         }
     }
-    $target = $target.Trim()
-    if ($target -eq '~') { $target = $HOME }
-    elseif ($target.StartsWith('~/') -or $target.StartsWith('~\')) { $target = Join-Path $HOME $target.Substring(2) }
+    $target = Expand-TriHomePath $target
     $provider = $null
     $drive = $null
     $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($target, [ref]$provider, [ref]$drive)
@@ -42,29 +51,28 @@ function Get-TriGraduateRoot {
 }
 
 function ConvertTo-TriName {
-    param([Parameter(Mandatory=$true)][string]$Name, [switch]$PreserveSpaces)
-    $nameValue = if ($PreserveSpaces) { $Name } else { [regex]::Replace($Name.Trim(), '\s+', '-') }
-    if ([string]::IsNullOrWhiteSpace($nameValue) -or $nameValue -in @('.', '..')) { throw 'Give the project a name.' }
-    if ($nameValue.Length -gt 255) { throw 'A Windows directory name cannot exceed 255 characters.' }
-    if ($nameValue.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $nameValue -match '[\\/]') {
-        throw 'Use a directory name, without slashes or Windows filename characters such as : * ? " < > |.'
+    param(
+        [Parameter(Mandatory=$true)][AllowEmptyString()][string]$Name,
+        [switch]$PreserveSpaces
+    )
+    Initialize-TriEngine
+    $normalized = ''
+    $err = ''
+    if (-not [TriV2.ProjectValidator]::ValidateName($Name, [bool]$PreserveSpaces, [ref]$normalized, [ref]$err)) {
+        throw $err
     }
-    if ($nameValue -match '[. ]$' -or $nameValue -match '^(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)') {
-        throw 'This name is reserved by Windows or ends in a dot.'
-    }
-    if ($nameValue.Equals('.tri', [StringComparison]::OrdinalIgnoreCase) -or $nameValue.StartsWith('.tri.', [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'This name is reserved for tri metadata.'
-    }
-    return $nameValue
+    return $normalized
 }
 
 function Get-TriDatedName {
     param([string]$Name)
-    $safeName = ConvertTo-TriName $Name
-    if ($safeName -match '^\d{4}-\d{2}-\d{2}-$') { throw 'Provide a project name after the date prefix.' }
-    if (($safeName -replace '^\d{4}-\d{2}-\d{2}-','').Length -gt 120) { throw 'Use a project name of at most 120 characters, excluding the date prefix.' }
-    if ($safeName -match '^\d{4}-\d{2}-\d{2}-.+') { return $safeName }
-    return ('{0}-{1}' -f (Get-Date -Format 'yyyy-MM-dd'), $safeName)
+    Initialize-TriEngine
+    $dated = ''
+    $err = ''
+    if (-not [TriV2.ProjectValidator]::ResolveDatedName($Name, [ref]$dated, [ref]$err)) {
+        throw $err
+    }
+    return $dated
 }
 
 function Read-TriVisits {
@@ -156,16 +164,17 @@ function Update-TriVisits {
 
 function Save-TriVisit {
     param([string]$Root, [string]$Name)
+    Initialize-TriEngine
     Update-TriVisits -Root $Root -Action {
         param($visits)
-        $staleKeys = New-Object 'System.Collections.Generic.List[string]'
-        foreach ($key in @($visits.Keys)) {
-            if ($key -eq $Name) { continue }
-            $candidate = $null
-            try { $candidate = Join-Path $Root $key } catch { $staleKeys.Add($key); continue }
-            if (-not [IO.Directory]::Exists($candidate)) { $staleKeys.Add($key) }
+        if ($visits.Count -gt 0) {
+            $staleKeys = [TriV2.Engine]::FindStaleVisitKeys($Root, $visits.Keys, $Name)
+            if ($null -ne $staleKeys) {
+                foreach ($stale in $staleKeys) {
+                    $visits.Remove($stale)
+                }
+            }
         }
-        foreach ($stale in $staleKeys) { $visits.Remove($stale) }
         $visits.Remove($Name)
         $visits[$Name] = [datetime]::UtcNow
         return $true
@@ -202,28 +211,57 @@ function Get-TriRuntimeTag {
     return ('netfx' + $major)
 }
 
+function Get-TriEngineSourceFiles {
+    $engineDir = Join-Path $script:ModuleRoot 'Engine'
+    if (-not [IO.Directory]::Exists($engineDir)) {
+        throw "Engine source directory not found: $engineDir"
+    }
+    $files = @(Get-ChildItem -LiteralPath $engineDir -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
+    if ($files.Count -eq 0) {
+        throw "No C# source files found in: $engineDir"
+    }
+    return $files
+}
+
 function Get-TriEngineHash {
-    param([Parameter(Mandatory=$true)][string]$SourcePath)
+    param([Parameter(Mandatory=$true)][string[]]$SourceFiles)
     $sha = [System.Security.Cryptography.SHA256]::Create()
+    $ms = New-Object System.IO.MemoryStream
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
     try {
-        $bytes = [IO.File]::ReadAllBytes($SourcePath)
-        $hashBytes = $sha.ComputeHash($bytes)
+        $sorted = @($SourceFiles | Sort-Object { [IO.Path]::GetFileName($_) })
+        foreach ($filePath in $sorted) {
+            $nameBytes = $utf8.GetBytes([IO.Path]::GetFileName($filePath))
+            $ms.Write($nameBytes, 0, $nameBytes.Length)
+            $ms.WriteByte(0)
+            $contentBytes = [IO.File]::ReadAllBytes($filePath)
+            $lenBytes = $utf8.GetBytes($contentBytes.Length.ToString([Globalization.CultureInfo]::InvariantCulture))
+            $ms.Write($lenBytes, 0, $lenBytes.Length)
+            $ms.WriteByte(0)
+            if ($contentBytes.Length -gt 0) {
+                $ms.Write($contentBytes, 0, $contentBytes.Length)
+            }
+            $ms.WriteByte(0)
+        }
+        $ms.Position = 0
+        $hashBytes = $sha.ComputeHash($ms)
         return ([BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()).Substring(0, 12)
     } finally {
+        $ms.Dispose()
         $sha.Dispose()
     }
 }
 
 function Build-TriEngineAssembly {
     param(
-        [Parameter(Mandatory=$true)][string]$SourcePath,
+        [Parameter(Mandatory=$true)][string[]]$SourceFiles,
         [Parameter(Mandatory=$true)][string]$OutputPath
     )
     $outputDir = [IO.Path]::GetDirectoryName($OutputPath)
     if ($outputDir) { [void][IO.Directory]::CreateDirectory($outputDir) }
     $tempDll = Join-Path $outputDir ('.' + [IO.Path]::GetFileNameWithoutExtension($OutputPath) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
     try {
-        Add-Type -LiteralPath $SourcePath -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
+        Add-Type -LiteralPath $SourceFiles -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
         if ([IO.File]::Exists($OutputPath)) {
             try {
                 [IO.File]::Replace($tempDll, $OutputPath, [NullString]::Value)
@@ -245,10 +283,10 @@ function Build-TriEngineAssembly {
 }
 
 function Initialize-TriEngine {
-    if ('TriV1.Engine' -as [type]) { return }
-    $engineSource = Join-Path $script:ModuleRoot 'Engine.cs'
+    if ('TriV2.Engine' -as [type]) { return }
+    $sourceFiles = @(Get-TriEngineSourceFiles)
     $runtimeTag = Get-TriRuntimeTag
-    $hash = Get-TriEngineHash -SourcePath $engineSource
+    $hash = Get-TriEngineHash -SourceFiles $sourceFiles
     $dllName = "Tri.Engine.$runtimeTag.$hash.dll"
 
     $bundledDll = Join-Path $script:ModuleRoot "bin/$dllName"
@@ -260,7 +298,7 @@ function Initialize-TriEngine {
         if (-not $candidate -or -not [IO.File]::Exists($candidate)) { continue }
         try {
             [void][System.Reflection.Assembly]::LoadFrom($candidate)
-            if ('TriV1.Engine' -as [type]) { return }
+            if ('TriV2.Engine' -as [type]) { return }
         } catch {
             # Ignore corrupt or incompatible cached assembly and fall through to recompile.
         }
@@ -268,7 +306,7 @@ function Initialize-TriEngine {
 
     if ($cacheDll) {
         try {
-            Build-TriEngineAssembly -SourcePath $engineSource -OutputPath $cacheDll
+            Build-TriEngineAssembly -SourceFiles $sourceFiles -OutputPath $cacheDll
             try {
                 foreach ($oldFile in [IO.Directory]::GetFiles($cacheDir, "Tri.Engine.$runtimeTag.*.dll")) {
                     if ([IO.Path]::GetFileName($oldFile) -ne $dllName) {
@@ -277,11 +315,11 @@ function Initialize-TriEngine {
                 }
             } catch {}
             [void][System.Reflection.Assembly]::LoadFrom($cacheDll)
-            if ('TriV1.Engine' -as [type]) { return }
+            if ('TriV2.Engine' -as [type]) { return }
         } catch {
             # Fall back to in-memory compilation if cache directory is read-only or restricted.
         }
     }
 
-    Add-Type -LiteralPath $engineSource -ErrorAction Stop
+    Add-Type -LiteralPath $sourceFiles -ErrorAction Stop
 }

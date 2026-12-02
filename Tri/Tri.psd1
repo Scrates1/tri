@@ -1,6 +1,6 @@
 ﻿@{
     RootModule = 'Tri.psm1'
-    ModuleVersion = '1.2.0'
+    ModuleVersion = '1.3.0'
     GUID = '532cb13f-16c1-4602-9e9b-a28a2027860d'
     Author = 'Scrates1'
     Description = 'Native PowerShell experiment directories, inspired by tobi/try.'
