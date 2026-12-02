@@ -1227,6 +1227,16 @@ try {
         Assert-Equal $migrated.Name '2024-06-07-hidden-mig'
         Assert-True ([IO.Directory]::Exists($migrated.FullName)) 'Migrated hidden directory missing on disk.'
     }
+
+    Check 'non-interactive exact full-name wins over same-slug dated project' {
+        $exactRoot = Join-Path $scratch 'exact-full-vs-dated'
+        [void][IO.Directory]::CreateDirectory((Join-Path $exactRoot 'api'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $exactRoot '2026-12-01-api'))
+        tri cd api -NonInteractive -Path $exactRoot | Out-Null
+        Assert-Equal (Split-Path -Leaf (Get-Location).Path) 'api'
+        tri cd '2026-12-01-api' -NonInteractive -Path $exactRoot | Out-Null
+        Assert-Equal (Split-Path -Leaf (Get-Location).Path) '2026-12-01-api'
+    }
 } finally {
     Set-Location -LiteralPath $originalLocation.Path
     [Environment]::CurrentDirectory = $originalProcessDir

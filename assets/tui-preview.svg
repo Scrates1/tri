@@ -248,7 +248,7 @@
       <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-30-</tspan><tspan fill="#e6edf3">vector-db-poc</tspan></text>
       <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">45m ago</text>
 
-      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#e6edf3">api-网关性能基准</tspan></text>
+      <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#e6edf3">api-gateway-poc</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">3h ago</text>
 
       <text x="30" y="251" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-api-client</tspan></text>
@@ -267,8 +267,8 @@
       <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">a</tspan><tspan fill="#0f172a">pi-bench</tspan></text>
       <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">44.1  2m ago</text>
 
-      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">pi-网关性能基准</tspan></text>
-      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">41.6  3h ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">pi-gateway-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">39.2  3h ago</text>
 
       <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-10-14-</tspan><tspan fill="#facc15" class="bold">a</tspan><tspan fill="#e6edf3">uth-pipeline</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">38.3  18d ago</text>
@@ -288,8 +288,8 @@
       <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">ap</tspan><tspan fill="#0f172a">i-bench</tspan></text>
       <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">94.4  2m ago</text>
 
-      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">ap</tspan><tspan fill="#e6edf3">i-网关性能基准</tspan></text>
-      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">91.3  3h ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">ap</tspan><tspan fill="#e6edf3">i-gateway-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">85.7  3h ago</text>
 
       <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">ap</tspan><tspan fill="#e6edf3">i-client</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">75.5  1d ago</text>
@@ -309,8 +309,8 @@
       <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-bench</tspan></text>
       <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">146  2m ago</text>
 
-      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-网关性能基准</tspan></text>
-      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">142  3h ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-gateway-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">133  3h ago</text>
 
       <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
@@ -330,8 +330,8 @@
       <text x="802" y="167" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">146  2m ago</text>
 
       <rect x="26" y="178" width="788" height="25" rx="3" fill="url(#sel-bar)" />
-      <text x="30" y="195" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-11-28-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-网关性能基准</tspan></text>
-      <text x="802" y="195" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">142  3h ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-11-28-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-gateway-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">133  3h ago</text>
 
       <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
@@ -351,8 +351,8 @@
       <text x="30" y="167" class="mono" xml:space="preserve"><tspan fill="#0f172a" class="bold">  &gt; </tspan><tspan fill="#526071">2026-12-01-</tspan><tspan fill="#0b0f17" class="bold ul">api</tspan><tspan fill="#0f172a">-bench</tspan></text>
       <text x="802" y="167" class="mono" fill="#334155" text-anchor="end" xml:space="preserve">146  2m ago</text>
 
-      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-网关性能基准</tspan></text>
-      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">142  3h ago</text>
+      <text x="30" y="195" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-28-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-gateway-poc</tspan></text>
+      <text x="802" y="195" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">133  3h ago</text>
 
       <text x="30" y="223" class="mono" xml:space="preserve"><tspan>    </tspan><tspan fill="#6b7280">2026-11-19-</tspan><tspan fill="#e6edf3">rust-</tspan><tspan fill="#facc15" class="bold">api</tspan><tspan fill="#e6edf3">-client</tspan></text>
       <text x="802" y="223" class="mono" fill="#6b7280" text-anchor="end" xml:space="preserve">123  1d ago</text>
@@ -385,7 +385,7 @@
 
     <!-- FOOTER: Scene 3 (Ctrl-G Inline Graduate Mode) -->
     <g class="s3">
-      <text x="30" y="352" class="footer-text" xml:space="preserve"><tspan fill="#22d3ee" class="bold">  Graduate to D:\projects\</tspan><tspan fill="#e6edf3">api-网关性能基准</tspan><tspan class="cursor" fill="#22d3ee">&#9608;</tspan></text>
+      <text x="30" y="352" class="footer-text" xml:space="preserve"><tspan fill="#22d3ee" class="bold">  Graduate to D:\projects\</tspan><tspan fill="#e6edf3">api-gateway-poc</tspan><tspan class="cursor" fill="#22d3ee">&#9608;</tspan></text>
       <text x="30" y="375" class="footer-text" fill="#6b7280" xml:space="preserve">  Enter confirm  Left/Right move  C-u clear  C-w del word  Esc cancel</text>
     </g>
 

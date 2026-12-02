@@ -81,7 +81,7 @@ function Read-TriVisits {
                 break
             } catch [IO.FileNotFoundException] {
                 return $visits
-            } catch [IO.IOException] {
+            } catch [IO.IOException], [UnauthorizedAccessException] {
                 if ($attempt -eq $maxRetries) { throw }
                 Start-Sleep -Milliseconds 20
             }

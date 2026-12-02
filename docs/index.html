@@ -1824,7 +1824,7 @@
               </div>
               <div class="keycap-group">
                 <button type="button" class="sample-chip" data-sample="api">filter: "api"</button>
-                <button type="button" class="sample-chip" data-sample="网关">filter: "网关"</button>
+                <button type="button" class="sample-chip" data-sample="redis">filter: "redis"</button>
                 <button type="button" class="sample-chip" data-sample="rs">filter: "rs"</button>
               </div>
             </div>
@@ -2321,7 +2321,11 @@
       }
 
       function hasDatePrefix(str) {
-        return /^\d{4}-\d{2}-\d{2}-/.test(str);
+        return /^\d{4}-\d{2}-\d{2}-.+/.test(str);
+      }
+
+      function isBareDatePrefix(str) {
+        return /^\d{4}-\d{2}-\d{2}-$/.test(str);
       }
 
       function normalizeName(name) {
@@ -2550,7 +2554,7 @@
         const D = 24 * H;
         return [
           { name: '2026-12-01-api-bench', lastUsedMs: now - 2 * M, worktree: false },
-          { name: '2026-11-28-api-网关性能基准', lastUsedMs: now - 3 * H, worktree: false },
+          { name: '2026-11-28-api-gateway-poc', lastUsedMs: now - 3 * H, worktree: false },
           { name: '2026-11-25-redis-stream-poc', lastUsedMs: now - 14 * H, worktree: false },
           { name: '2026-11-19-rust-api-client', lastUsedMs: now - 1 * D, worktree: true },
           { name: '2026-11-22-sqlite-fts5-lab', lastUsedMs: now - 2 * D, worktree: false },
@@ -2644,7 +2648,7 @@
         const q = bufText(state.queryBuf);
         const matches = rankItems(state.items, q, now);
         const cleanSlug = sanitizeSlug(q);
-        const showCreate = cleanSlug.length > 0 && !state.items.some(function (it) {
+        const showCreate = cleanSlug.length > 0 && !isBareDatePrefix(cleanSlug) && !state.items.some(function (it) {
           const slug = hasDatePrefix(it.name) ? it.name.slice(11) : it.name;
           return it.name.toLowerCase() === cleanSlug.toLowerCase() ||
             slug.toLowerCase() === cleanSlug.toLowerCase() ||
@@ -2801,8 +2805,9 @@
 
           const row = el('div', 'tui-row' + (isSel ? ' is-selected' : ''));
           row.addEventListener('click', function () {
+            const wasAuto = state.autoDemo;
             takeControl();
-            if (state.mode !== 'browse') return;
+            if (wasAuto || state.mode !== 'browse') return;
             if (state.selectedIndex === absIdx) {
               activateSelection();
             } else {
@@ -2836,8 +2841,9 @@
             const isSel = state.selectedIndex === createIdx;
             const cRow = el('div', 'tui-row tui-row-create' + (isSel ? ' is-selected' : ''));
             cRow.addEventListener('click', function () {
+              const wasAuto = state.autoDemo;
               takeControl();
-              if (state.mode !== 'browse') return;
+              if (wasAuto || state.mode !== 'browse') return;
               state.selectedIndex = createIdx;
               activateSelection();
             });
@@ -2953,8 +2959,8 @@
         if (!state.actionTarget) return;
         const oldName = state.actionTarget.name;
         const cleanInput = sanitizeSlug(bufText(state.subBuf));
-        if (!cleanInput) {
-          setToast('Name cannot be empty', 'warn');
+        if (!cleanInput || isBareDatePrefix(cleanInput)) {
+          setToast(isBareDatePrefix(cleanInput) ? 'Provide a name after the date prefix' : 'Name cannot be empty', 'warn');
           renderTerminal();
           return;
         }
@@ -3056,22 +3062,31 @@
 
         if (cmd === 'tri' || cmd === 't') {
           const sub = (parts[1] || '').toLowerCase();
-          if (sub === 'new' && parts.length >= 3) {
-            const slug = sanitizeSlug(parts.slice(2).join('-'));
-            if (slug) {
-              const name = hasDatePrefix(slug) ? slug : TODAY_PREFIX + slug;
-              const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
-              if (existing) {
-                existing.lastUsedMs = Date.now();
-                state.cwd = TRIES_ROOT + '\\' + existing.name;
-                state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+          if (sub === 'new') {
+            if (parts.length < 3) {
+              state.shellHistory.push({ type: 'dim', text: 'Usage: tri new <name>' });
+            } else {
+              const slug = sanitizeSlug(parts.slice(2).join('-'));
+              if (!slug || isBareDatePrefix(slug)) {
+                state.shellHistory.push({ type: 'dim', text: 'Provide a valid project name after the date prefix.' });
               } else {
-                const newItem = { name: name, lastUsedMs: Date.now(), worktree: false };
-                state.items.unshift(newItem);
-                state.cwd = TRIES_ROOT + '\\' + name;
-                state.shellHistory.push({ type: 'ok', text: 'Created & entered ' + state.cwd });
+                const name = hasDatePrefix(slug) ? slug : TODAY_PREFIX + slug;
+                const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
+                if (existing) {
+                  existing.lastUsedMs = Date.now();
+                  state.cwd = TRIES_ROOT + '\\' + existing.name;
+                  state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+                } else {
+                  const newItem = { name: name, lastUsedMs: Date.now(), worktree: false };
+                  state.items.unshift(newItem);
+                  state.cwd = TRIES_ROOT + '\\' + name;
+                  state.shellHistory.push({ type: 'ok', text: 'Created & entered ' + state.cwd });
+                }
               }
             }
+          } else if (sub === 'cd') {
+            openPicker(parts.slice(2).join(' '));
+            return;
           } else if (sub === 'list') {
             const q = parts.slice(2).join(' ');
             const ranked = rankItems(state.items, q, Date.now()).slice(0, 5);
@@ -3380,6 +3395,25 @@
         const val = wtInput.value;
         wtInput.value = '';
         commitInputText(val);
+      });
+
+      wtInput.addEventListener('beforeinput', function (e) {
+        if (isComposing) return;
+        if (e.inputType === 'deleteContentBackward') {
+          e.preventDefault();
+          takeControl();
+          if (state.view === 'shell') {
+            bufBackspace(state.shellBuf);
+            renderTerminal();
+          } else if (state.mode === 'rename' || state.mode === 'graduate') {
+            bufBackspace(state.subBuf);
+            renderTerminal();
+          } else if (state.mode === 'browse') {
+            bufBackspace(state.queryBuf);
+            state.selectedIndex = 0;
+            renderTerminal();
+          }
+        }
       });
 
       wtInput.addEventListener('input', function () {

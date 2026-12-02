@@ -468,11 +468,15 @@ function Select-TriProject {
     if ($NonInteractive) {
         $matches = @(Get-TriProject -Query $queryText -Path $Root)
         $normalizedQuery = [regex]::Replace($queryText.Trim(), '\s+', '-')
-        $exact = @($matches | Where-Object {
-            $stripped = $_.Name -replace '^\d{4}-\d{2}-\d{2}-',''
-            $_.Name -eq $queryText -or $stripped -eq $queryText -or $_.Name -eq $normalizedQuery -or $stripped -eq $normalizedQuery
+        $exactFull = @($matches | Where-Object {
+            $_.Name -eq $queryText -or $_.Name -eq $normalizedQuery
         })
-        if ($exact.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exact[0].Name; Values = $null; Target = $null; Query = $queryText } }
+        if ($exactFull.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactFull[0].Name; Values = $null; Target = $null; Query = $queryText } }
+        $exactSlug = @($matches | Where-Object {
+            $stripped = $_.Name -replace '^\d{4}-\d{2}-\d{2}-',''
+            $stripped -eq $queryText -or $stripped -eq $normalizedQuery
+        })
+        if ($exactSlug.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactSlug[0].Name; Values = $null; Target = $null; Query = $queryText } }
         if ($matches.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $matches[0].Name; Values = $null; Target = $null; Query = $queryText } }
         if ($matches.Count -gt 1) { throw 'More than one project matches. Use a full directory name, tri list, or the interactive selector.' }
         throw 'No matching project. Use tri new <name> to create one.'

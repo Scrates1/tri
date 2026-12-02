@@ -795,10 +795,10 @@ namespace TriV1
 
             // Base row: qi = 0
             char q0 = query[0];
-            int prevFirst = ws.FirstPos[0];
-            int prevLast = ws.LastPos[0];
+            int first0 = ws.FirstPos[0];
+            int last0 = ws.LastPos[0];
             int prevCount = 0;
-            for (int i = prevFirst; i <= prevLast; i++)
+            for (int i = first0; i <= last0; i++)
             {
                 if (text[offset + i] == q0)
                 {
@@ -825,97 +825,37 @@ namespace TriV1
                 int rowOffset = qi * len;
                 int curCount = 0;
 
-                if (prevCount <= 16)
+                for (int i = fi; i <= li; i++)
                 {
-                    for (int i = fi; i <= li; i++)
+                    if (text[offset + i] != qc)
                     {
-                        if (text[offset + i] != qc)
-                        {
-                            ws.CurDp[i] = double.NegativeInfinity;
-                            continue;
-                        }
-                        double charBonus = 1.0;
-                        if (!Char.IsLetterOrDigit(text[offset + i - 1])) charBonus += 2.5;
-
-                        double best = double.NegativeInfinity;
-                        int bestP = -1;
-                        for (int k = 0; k < prevCount; k++)
-                        {
-                            int p = ws.PrevPos[k];
-                            if (p >= i) break;
-                            double cand = ws.PrevDp[p] + TransitionBonus(i - p);
-                            if (cand > best)
-                            {
-                                best = cand;
-                                bestP = p;
-                            }
-                        }
-                        ws.CurDp[i] = best + charBonus;
-                        ws.BackPtr[rowOffset + i] = bestP;
-                        ws.CurPos[curCount++] = i;
+                        ws.CurDp[i] = double.NegativeInfinity;
+                        continue;
                     }
-                }
-                else
-                {
-                    double bestFar = double.NegativeInfinity;
-                    int bestFarP = -1;
-                    int farCursor = prevFirst;
-                    for (int i = fi; i <= li; i++)
+                    double charBonus = 1.0;
+                    if (!Char.IsLetterOrDigit(text[offset + i - 1])) charBonus += 2.5;
+
+                    double best = double.NegativeInfinity;
+                    int bestP = -1;
+                    for (int k = 0; k < prevCount; k++)
                     {
-                        int farLimit = i - 17;
-                        while (farCursor <= farLimit && farCursor <= prevLast)
+                        int p = ws.PrevPos[k];
+                        if (p >= i) break;
+                        double cand = ws.PrevDp[p] + TransitionBonus(i - p);
+                        if (cand > best)
                         {
-                            double v = ws.PrevDp[farCursor];
-                            if (v > bestFar)
-                            {
-                                bestFar = v;
-                                bestFarP = farCursor;
-                            }
-                            farCursor++;
+                            best = cand;
+                            bestP = p;
                         }
-                        if (text[offset + i] != qc)
-                        {
-                            ws.CurDp[i] = double.NegativeInfinity;
-                            continue;
-                        }
-                        double charBonus = 1.0;
-                        if (!Char.IsLetterOrDigit(text[offset + i - 1])) charBonus += 2.5;
-
-                        double best = double.NegativeInfinity;
-                        int bestP = -1;
-                        int nearStart = Math.Max(prevFirst, i - 16);
-                        int nearEnd = Math.Min(prevLast, i - 1);
-                        for (int p = nearStart; p <= nearEnd; p++)
-                        {
-                            double pv = ws.PrevDp[p];
-                            if (double.IsNegativeInfinity(pv)) continue;
-                            double cand = pv + TransitionBonus(i - p);
-                            if (cand > best)
-                            {
-                                best = cand;
-                                bestP = p;
-                            }
-                        }
-                        if (bestFarP >= 0)
-                        {
-                            double cand = bestFar + TransitionBonus(i - bestFarP);
-                            if (cand > best)
-                            {
-                                best = cand;
-                                bestP = bestFarP;
-                            }
-                        }
-                        ws.CurDp[i] = best + charBonus;
-                        ws.BackPtr[rowOffset + i] = bestP;
-                        ws.CurPos[curCount++] = i;
                     }
+                    ws.CurDp[i] = best + charBonus;
+                    ws.BackPtr[rowOffset + i] = bestP;
+                    ws.CurPos[curCount++] = i;
                 }
 
                 double[] tmpDp = ws.PrevDp; ws.PrevDp = ws.CurDp; ws.CurDp = tmpDp;
                 int[] tmpPos = ws.PrevPos; ws.PrevPos = ws.CurPos; ws.CurPos = tmpPos;
                 prevCount = curCount;
-                prevFirst = fi;
-                prevLast = li;
             }
 
             double bestFinal = double.NegativeInfinity;
