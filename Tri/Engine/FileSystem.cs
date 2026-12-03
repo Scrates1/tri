@@ -11,7 +11,19 @@ namespace TriV2
     {
         private const int HrErrorNotSameDevice = unchecked((int)0x80070011);
 
+        private sealed class CopiedDirMetadata
+        {
+            public string DestPath;
+            public FileAttributes Attributes;
+            public DateTime LastWriteTimeUtc;
+        }
+
         public static Item[] LoadItems(string root, IDictionary visits)
+        {
+            return LoadItems(root, visits, true);
+        }
+
+        public static Item[] LoadItems(string root, IDictionary visits, bool detectWorktrees)
         {
             if (String.IsNullOrEmpty(root) || !Directory.Exists(root)) return new Item[0];
 
@@ -65,7 +77,7 @@ namespace TriV2
                     Name = dir.Name,
                     Path = dir.FullName,
                     LastUsed = lastUsed,
-                    IsWorktree = File.Exists(Path.Combine(dir.FullName, ".git"))
+                    IsWorktree = detectWorktrees && File.Exists(Path.Combine(dir.FullName, ".git"))
                 });
             }
             return list.ToArray();
@@ -224,6 +236,7 @@ namespace TriV2
             {
                 throw new IOException("Cannot copy a symbolic link or junction: " + fullSource);
             }
+            DateTime rootLastWriteUtc = Directory.GetLastWriteTimeUtc(fullSource);
 
             bool destCreated = false;
             try
@@ -232,6 +245,7 @@ namespace TriV2
                 destCreated = true;
 
                 Stack<string> pending = new Stack<string>();
+                Stack<CopiedDirMetadata> dirsToRestore = new Stack<CopiedDirMetadata>();
                 pending.Push("");
 
                 while (pending.Count > 0)
@@ -239,16 +253,31 @@ namespace TriV2
                     string rel = pending.Pop();
                     string curSrc = rel.Length == 0 ? fullSource : Path.Combine(fullSource, rel);
                     string curDst = rel.Length == 0 ? fullDest : Path.Combine(fullDest, rel);
+                    FileAttributes curAttrs;
+                    DateTime curLastWriteUtc;
 
                     if (rel.Length > 0)
                     {
-                        FileAttributes dirAttrs = File.GetAttributes(curSrc);
-                        if ((dirAttrs & FileAttributes.ReparsePoint) != 0)
+                        curAttrs = File.GetAttributes(curSrc);
+                        if ((curAttrs & FileAttributes.ReparsePoint) != 0)
                         {
                             throw new IOException("Cannot move directory across volumes because it contains a symbolic link or junction: " + curSrc);
                         }
+                        curLastWriteUtc = Directory.GetLastWriteTimeUtc(curSrc);
                         Directory.CreateDirectory(curDst);
                     }
+                    else
+                    {
+                        curAttrs = rootAttrs;
+                        curLastWriteUtc = rootLastWriteUtc;
+                    }
+
+                    dirsToRestore.Push(new CopiedDirMetadata
+                    {
+                        DestPath = curDst,
+                        Attributes = curAttrs,
+                        LastWriteTimeUtc = curLastWriteUtc
+                    });
 
                     foreach (string srcFile in Directory.EnumerateFiles(curSrc))
                     {
@@ -267,6 +296,20 @@ namespace TriV2
                         string subName = Path.GetFileName(subDir);
                         string subRel = rel.Length == 0 ? subName : Path.Combine(rel, subName);
                         pending.Push(subRel);
+                    }
+                }
+
+                // Restore directory timestamps and Hidden/ReadOnly attributes strictly bottom-up
+                // so child writes do not clobber parent LastWriteTimeUtc and ReadOnly does not block child creation.
+                while (dirsToRestore.Count > 0)
+                {
+                    CopiedDirMetadata meta = dirsToRestore.Pop();
+                    Directory.SetLastWriteTimeUtc(meta.DestPath, meta.LastWriteTimeUtc);
+                    FileAttributes preserved = meta.Attributes & (FileAttributes.Hidden | FileAttributes.ReadOnly);
+                    if (preserved != 0)
+                    {
+                        FileAttributes currentAttrs = File.GetAttributes(meta.DestPath);
+                        File.SetAttributes(meta.DestPath, currentAttrs | preserved);
                     }
                 }
             }

@@ -117,49 +117,65 @@ function Invoke-TriDirectoryRelocation {
 function Resolve-TriTargetName {
     param(
         [Parameter(Mandatory=$true)][AllowEmptyString()][string]$Query,
-        [Parameter(Mandatory=$true)][string]$Root
+        [Parameter(Mandatory=$true)][string]$Root,
+        [string]$NotFoundMessage = ''
     )
-    $queryText = if ($null -ne $Query) { $Query.Trim() } else { '' }
-    if ([string]::IsNullOrWhiteSpace($queryText)) {
+    $trimmed = if ($null -ne $Query) { $Query.Trim() } else { '' }
+    if ([string]::IsNullOrWhiteSpace($trimmed)) {
+        if (-not [string]::IsNullOrWhiteSpace($NotFoundMessage)) { throw $NotFoundMessage }
         throw "Project does not exist: $Query"
     }
-    $normalizedQuery = [regex]::Replace($queryText, '\s+', '-')
-    $matches = @(Get-TriProject -Query $queryText -Path $Root)
-    if ($matches.Count -eq 0 -and $normalizedQuery -ne $queryText) {
-        $matches = @(Get-TriProject -Query $normalizedQuery -Path $Root)
-    }
+    $normalizedQuery = ($trimmed -replace '\s+', '-')
+    $matches = @(Get-TriProject -Query $trimmed -Path $Root)
+
     $exactFull = @($matches | Where-Object {
-        $_.Name -eq $queryText -or $_.Name -eq $normalizedQuery
+        $candNorm = ($_.Name -replace '\s+', '-')
+        $_.Name -eq $trimmed -or $candNorm -eq $normalizedQuery
     })
     if ($exactFull.Count -eq 1) { return $exactFull[0].Name }
     if ($exactFull.Count -gt 1) {
-        $exactFullRaw = @($exactFull | Where-Object { $_.Name -eq $queryText })
+        $exactFullRaw = @($exactFull | Where-Object { $_.Name -eq $trimmed })
         if ($exactFullRaw.Count -eq 1) { return $exactFullRaw[0].Name }
+        $sample = ($exactFull | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ', '
+        throw "More than one project matches '$trimmed' ($($exactFull.Count) candidates): $sample. Use a full directory name or tri list."
     }
+
     $exactSlug = @($matches | Where-Object {
         $stripped = $_.Name -replace '^\d{4}-\d{2}-\d{2}-', ''
-        $stripped -eq $queryText -or $stripped -eq $normalizedQuery
+        $slugNorm = ($stripped -replace '\s+', '-')
+        $stripped -eq $trimmed -or $slugNorm -eq $normalizedQuery
     })
     if ($exactSlug.Count -eq 1) { return $exactSlug[0].Name }
     if ($exactSlug.Count -gt 1) {
-        $exactSlugRaw = @($exactSlug | Where-Object { ($_.Name -replace '^\d{4}-\d{2}-\d{2}-', '') -eq $queryText })
+        $exactSlugRaw = @($exactSlug | Where-Object { ($_.Name -replace '^\d{4}-\d{2}-\d{2}-', '') -eq $trimmed })
         if ($exactSlugRaw.Count -eq 1) { return $exactSlugRaw[0].Name }
+        $sample = ($exactSlug | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ', '
+        throw "More than one project matches '$trimmed' ($($exactSlug.Count) candidates): $sample. Use a full directory name or tri list."
     }
+
     if ($matches.Count -eq 1) { return $matches[0].Name }
     if ($matches.Count -gt 1) {
-        throw "More than one project matches '$queryText' ($($matches.Count) candidates). Use a full directory name or tri list."
+        $sample = ($matches | Select-Object -First 5 | ForEach-Object { $_.Name }) -join ', '
+        throw "More than one project matches '$trimmed' ($($matches.Count) candidates): $sample. Use a full directory name or tri list."
     }
-    throw "Project does not exist: $queryText"
+    if (-not [string]::IsNullOrWhiteSpace($NotFoundMessage)) { throw $NotFoundMessage }
+    throw "Project does not exist: $trimmed"
 }
 
 function Get-TriProject {
+<#
+.SYNOPSIS
+    List and fuzzy-rank experiment project directories.
+.EXAMPLE
+    Get-TriProject redis
+#>
     [CmdletBinding()]
     param([Parameter(Position=0)][string]$Query = '', [string]$Path)
     $root = Get-TriRoot $Path
     if (-not [IO.Directory]::Exists($root)) { return }
     Initialize-TriEngine
     $visits = Read-TriVisits -Root $root
-    $items = [TriV2.Engine]::LoadItems($root, $visits)
+    $items = [TriV2.Engine]::LoadItems($root, $visits, $false)
     foreach ($match in [TriV2.Engine]::Rank($items, $Query)) {
         [pscustomobject]@{
             Name = $match.Item.Name
@@ -171,6 +187,12 @@ function Get-TriProject {
 }
 
 function New-TriProject {
+<#
+.SYNOPSIS
+    Create a new dated experiment project directory.
+.EXAMPLE
+    New-TriProject -Name 'api-gateway-poc'
+#>
     [CmdletBinding()]
     param([Parameter(Mandatory=$true,Position=0)][string]$Name, [string]$Path)
     $root = Get-TriRoot $Path
@@ -183,6 +205,12 @@ function New-TriProject {
 }
 
 function Enter-TriProject {
+<#
+.SYNOPSIS
+    Change the current directory into an experiment project and record its visit time.
+.EXAMPLE
+    Enter-TriProject -Name '2026-01-01-api-gateway-poc'
+#>
     [CmdletBinding()]
     param([Parameter(Mandatory=$true,Position=0)][string]$Name, [string]$Path)
     $root = Get-TriRoot $Path
@@ -190,10 +218,17 @@ function Enter-TriProject {
     $destination = Join-Path $root $safeName
     if (-not [IO.Directory]::Exists($destination)) { throw "Project does not exist: $destination" }
     Set-Location -LiteralPath $destination -ErrorAction Stop
+    [Environment]::CurrentDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
     try { Save-TriVisit $root $safeName } catch { Write-Warning "Entered the project, but could not save its recent-use time: $($_.Exception.Message)" }
 }
 
 function Remove-TriProject {
+<#
+.SYNOPSIS
+    Safely delete an experiment project directory and remove its visit metadata.
+.EXAMPLE
+    Remove-TriProject -Name '2026-01-01-old-idea' -Confirm:$false
+#>
     [CmdletBinding(SupportsShouldProcess=$true)]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
@@ -232,6 +267,12 @@ function Remove-TriProject {
 }
 
 function Rename-TriProject {
+<#
+.SYNOPSIS
+    Rename an experiment project directory while preserving its date prefix and visit metadata.
+.EXAMPLE
+    Rename-TriProject -Name '2026-01-01-old-idea' -NewName 'new-idea'
+#>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
@@ -244,30 +285,36 @@ function Rename-TriProject {
     Assert-TriDirectChild -Root $root -ChildPath $source
     if (-not [IO.Directory]::Exists($source)) { throw "Project does not exist: $source" }
 
-    $safeNew = ConvertTo-TriName $NewName
-    if ($safeNew -match '^\d{4}-\d{2}-\d{2}-') {
-        $newDirName = Get-TriDatedName $safeNew
-    } elseif ($oldSafe -match '^(\d{4}-\d{2}-\d{2}-)') {
-        $newDirName = Get-TriDatedName ($Matches[1] + $safeNew)
-    } else {
-        $newDirName = Get-TriDatedName $safeNew
+    $diskOldName = $oldSafe
+    $parentInfo = New-Object IO.DirectoryInfo($root)
+    foreach ($dirInfo in $parentInfo.EnumerateDirectories()) {
+        if ([string]::Equals($dirInfo.Name, $oldSafe, [StringComparison]::OrdinalIgnoreCase)) {
+            $diskOldName = $dirInfo.Name
+            break
+        }
+    }
+    $source = Join-Path $root $diskOldName
+
+    Initialize-TriEngine
+    $items = [TriV2.Engine]::LoadItems($root, $null, $false)
+    $newDirName = ''
+    $valErr = ''
+    if (-not [TriV2.ProjectValidator]::ValidateRenameTarget($NewName, $diskOldName, $items, [ref]$newDirName, [ref]$valErr)) {
+        throw $valErr
     }
 
     $destination = Join-Path $root $newDirName
     Assert-TriDirectChild -Root $root -ChildPath $destination
 
-    $isCaseOnly = $false
-    if ($oldSafe -eq $newDirName) {
-        if ($oldSafe -ceq $newDirName) { throw 'New name must be different.' }
-        $isCaseOnly = $true
-    } elseif ([IO.File]::Exists($destination) -or [IO.Directory]::Exists($destination)) {
+    $isCaseOnly = [string]::Equals($diskOldName, $newDirName, [StringComparison]::OrdinalIgnoreCase)
+    if (-not $isCaseOnly -and ([IO.File]::Exists($destination) -or [IO.Directory]::Exists($destination))) {
         throw "Already exists: $destination"
     }
 
     Invoke-TriDirectoryRelocation -SourcePath $source -DestinationPath $destination -EscapePath $root -CaseOnly:$isCaseOnly -SameVolumeOnly
 
     try {
-        Rename-TriVisit -Root $root -OldName $oldSafe -NewName $newDirName
+        Rename-TriVisit -Root $root -OldName $diskOldName -NewName $newDirName
     } catch {
         Write-Warning "Renamed the project, but could not update recent-use metadata: $($_.Exception.Message)"
     }
@@ -275,6 +322,12 @@ function Rename-TriProject {
 }
 
 function Move-TriProject {
+<#
+.SYNOPSIS
+    Graduate an experiment project out of the tries root into a permanent directory.
+.EXAMPLE
+    Move-TriProject -Name '2026-01-01-api-poc' -Destination 'D:\projects'
+#>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$Name,
@@ -329,6 +382,12 @@ function Move-TriProject {
 }
 
 function Import-TriProject {
+<#
+.SYNOPSIS
+    Migrate an existing external directory into the tries root with a date prefix.
+.EXAMPLE
+    Import-TriProject -SourcePath '.\legacy-tool' -Name 'legacy-tool'
+#>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true,Position=0)][string]$SourcePath,
@@ -391,36 +450,18 @@ function Select-TriProject {
         [string]$StatusMessage = '',
         [string]$GraduateRoot = '',
         [int]$InitialSelected = 0,
-        [int]$InitialScrollTop = 0
+        [int]$InitialScrollTop = 0,
+        [string]$InitialSelectedName = ''
     )
     $queryText = if ($null -ne $Query) { $Query } else { '' }
     $statusText = if ($null -ne $StatusMessage) { $StatusMessage } else { '' }
     if ($NonInteractive) {
-        $matches = @(Get-TriProject -Query $queryText -Path $Root)
-        $normalizedQuery = [regex]::Replace($queryText.Trim(), '\s+', '-')
-        if ($matches.Count -eq 0 -and $normalizedQuery -ne $queryText -and -not [string]::IsNullOrWhiteSpace($normalizedQuery)) {
-            $matches = @(Get-TriProject -Query $normalizedQuery -Path $Root)
+        $trimmedQuery = $queryText.Trim()
+        if ([string]::IsNullOrWhiteSpace($trimmedQuery)) {
+            throw 'No matching project. Pass a project name, use tri list, or open the interactive selector.'
         }
-        $exactFull = @($matches | Where-Object {
-            $_.Name -eq $queryText -or $_.Name -eq $normalizedQuery
-        })
-        if ($exactFull.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactFull[0].Name; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 } }
-        if ($exactFull.Count -gt 1) {
-            $exactFullRaw = @($exactFull | Where-Object { $_.Name -eq $queryText })
-            if ($exactFullRaw.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactFullRaw[0].Name; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 } }
-        }
-        $exactSlug = @($matches | Where-Object {
-            $stripped = $_.Name -replace '^\d{4}-\d{2}-\d{2}-',''
-            $stripped -eq $queryText -or $stripped -eq $normalizedQuery
-        })
-        if ($exactSlug.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactSlug[0].Name; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 } }
-        if ($exactSlug.Count -gt 1) {
-            $exactSlugRaw = @($exactSlug | Where-Object { ($_.Name -replace '^\d{4}-\d{2}-\d{2}-','') -eq $queryText })
-            if ($exactSlugRaw.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $exactSlugRaw[0].Name; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 } }
-        }
-        if ($matches.Count -eq 1) { return [pscustomobject]@{ Action = 'Open'; Value = $matches[0].Name; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 } }
-        if ($matches.Count -gt 1) { throw 'More than one project matches. Use a full directory name, tri list, or the interactive selector.' }
-        throw 'No matching project. Use tri new <name> to create one.'
+        $resolvedName = Resolve-TriTargetName -Query $trimmedQuery -Root $Root -NotFoundMessage "No matching project found for '$trimmedQuery'. Use tri new <name> to create one."
+        return [pscustomobject]@{ Action = 'Open'; Value = $resolvedName; Values = $null; Target = $null; Query = $queryText; SelectedIndex = 0; ScrollTop = 0 }
     }
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected -or $Host.Name -eq 'Windows PowerShell ISE Host') {
         throw 'Open tri in a PowerShell terminal for interactive selection. For scripts, use tri list, tri new, or tri cd <name> -NonInteractive.'
@@ -429,8 +470,8 @@ function Select-TriProject {
     [TriV2.Item[]]$items = @()
     if ([IO.Directory]::Exists($Root)) {
         $visits = Read-TriVisits -Root $Root
-        $items = [TriV2.Engine]::LoadItems($Root, $visits)
+        $items = [TriV2.Engine]::LoadItems($Root, $visits, $true)
     }
     $gradRootText = if (-not [string]::IsNullOrWhiteSpace($GraduateRoot)) { $GraduateRoot } else { Get-TriGraduateRoot -Root $Root }
-    return [TriV2.Engine]::Pick($items, $queryText, $Root, (-not $ExistingOnly), $statusText, $gradRootText, $InitialSelected, $InitialScrollTop, $HOME)
+    return [TriV2.Engine]::Pick($items, $queryText, $Root, (-not $ExistingOnly), $statusText, $gradRootText, $InitialSelected, $InitialScrollTop, $HOME, $InitialSelectedName)
 }

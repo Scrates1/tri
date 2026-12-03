@@ -39,7 +39,7 @@ Because my day-to-day workflow lives on **Windows and PowerShell**, I really wan
 | **Startup model** | Fast Ruby / native CLI invocation | Runtime-tagged precompiled C# DLLs (**117–184 ms** cold start, **~0 ms** subsequent calls in the same terminal) |
 | **Recency tracking** | Uses directory `mtime` (zero extra metadata files) | Dedicated `.tri.json` (locked atomic writes + single-scan stale-entry pruning) so project directory timestamps stay untouched |
 | **Fuzzy ranking** | Lightweight subsequence & recency scoring (our direct inspiration) | Non-greedy DP optimal alignment so searching a suffix inside a long folder name isn't hijacked by earlier scattered letters (**13–17 ms** for 5,000 dirs) |
-| **Input & Unicode** | Standard POSIX terminal UX | East Asian wide-char (CJK / Emoji) alignment, grapheme-aware inline cursor editing (`←/→`, `Home/End`, `Delete`, segment-aware `Ctrl-W`), and Windows `AltGr` support |
+| **Input & Unicode** | Standard POSIX terminal UX | East Asian wide-char (CJK / Emoji) alignment, grapheme-aware inline cursor editing (`←/→`, `Ctrl-←/→`, `Home/End`, `Delete`, segment-aware `Ctrl-W` / `Ctrl-Backspace`), and Windows `AltGr` support |
 | **Windows & Git safety** | POSIX filesystem conventions | Iterative nested-junction/reparse-point safe delete, cross-volume `MoveDirectorySafe`, `[wt]` worktree badges, plus automatic `git worktree prune` on delete & link repair on rename/graduate/migrate |
 | **Scope & extras** | Supports terminal multiplexer tab renaming, etc. | Multiplexer tab renaming is not ported; adds native PowerShell object pipelines (`tri list`), unambiguous slug/fuzzy CLI resolution, and strict `-NonInteractive` scripting |
 
@@ -67,7 +67,7 @@ tri help
 > ```
 
 What `install.ps1` does (and does **not** do):
-- Copies `Tri` (`1.3.0`) to your user module folders (`Documents\PowerShell\Modules\Tri\1.3.0` and `Documents\WindowsPowerShell\Modules\Tri\1.3.0`).
+- Copies `Tri` (`1.3.1`) to your user module folders (`Documents\PowerShell\Modules\Tri\1.3.1` and `Documents\WindowsPowerShell\Modules\Tri\1.3.1`).
 - Automatically precompiles runtime-specific engine DLLs for both PowerShell 7 (`pwsh`) and Windows PowerShell 5.1 (`powershell`) when present on your machine.
 - Makes **zero** edits to `$PROFILE`, `PATH`, `ExecutionPolicy`, or Git config, and requires **no administrator privileges**. New PowerShell windows auto-discover `tri` (with native Tab completion included).
 
@@ -89,13 +89,13 @@ On first use, `tri` automatically compiles and caches its DLL in `%LOCALAPPDATA%
 ### Your First Session
 
 ```powershell
-tri new api gateway bench     # Creates C:\Users\you\src\tries\2026-12-02-api-gateway-bench & cds into it
-tri                           # Opens the interactive fuzzy picker (shows onboarding hint if empty)
-tri api                       # Opens the picker pre-filtered with "api"
-tri .                         # Inside a Git repo: detached worktree; outside Git: dated scratch directory
-tri mv api-bench v2           # Resolves unambiguous slug/fuzzy match — no need to type YYYY-MM-DD-
-tri grad api-gateway-bench    # Promotes experiment to your permanent projects folder & enters it
-tri rm api-bench              # Prompts [y/N] before deleting (pass -Force in scripts)
+tri                           # Opens interactive picker (shows empty-state onboarding prompt if ~/src/tries is empty)
+tri new api gateway bench     # Creates C:\Users\you\src\tries\2026-12-03-api-gateway-bench & enters it
+tri api                       # Fuzzy-jump back from anywhere (opens picker pre-filtered with "api")
+tri mv api-bench api-v2       # Renames via unambiguous fuzzy/slug match — no need to type YYYY-MM-DD-
+tri grad api-v2               # Graduates out of TRI_PATH into D:\projects\api-v2 (or parent dir) & enters it
+tri new throwaway             # Spin up a quick scratchpad
+tri rm throwaway              # Prompts [y/N] before deleting (pass -Force in scripts)
 ```
 
 ---
@@ -129,20 +129,21 @@ Interactive selection runs in any standard Windows terminal (Windows Terminal, C
 | **Navigation** | `↑` / `↓`, `Ctrl-P` / `Ctrl-N`, `Ctrl-K` / `Ctrl-J` | Move selection up / down |
 | | `PageUp` / `PageDown` | Jump one page up / down |
 | **Inline Editing** *(Query, Rename & Graduate)* | `←` / `→` | Move cursor left / right across graphemes |
+| | `Ctrl-←` / `Ctrl-→` | Jump cursor by word / segment *(stops at `-`, `_`, `\`, `/`, and whitespace)* |
 | | `Home` / `Ctrl-A` · `End` / `Ctrl-E` | Jump to start / end of input |
 | | `Backspace` / `Delete` | Delete character before / at cursor |
-| | `Ctrl-W` | Segment-aware backward delete *(stops at `-`, `_`, `\`, `/`, and whitespace)* |
+| | `Ctrl-W` / `Ctrl-Backspace` | Segment-aware backward delete *(stops at `-`, `_`, `\`, `/`, and whitespace)* |
 | | `Ctrl-U` | Clear entire input line |
 | **Actions** | `Enter` | Open selected project, run `+ Create`, or open delete confirmation (`y` to confirm) when items are marked |
 | | `Ctrl-R` | Rename selected project inline *(pre-fills the slug with a live `-> YYYY-MM-DD-<slug>` preview; preserves the date prefix unless changed)* |
-| | `Ctrl-G` | Graduate selected project inline *(defaults to slug; accepts relative name or full/`~` path; refreshes picker in place while preserving selection/scroll without changing CWD, whereas CLI `tri graduate` enters the graduated directory)* |
+| | `Ctrl-G` | Graduate selected project inline *(defaults to slug; accepts relative name, relative subdirectory like `work/api-v2`, or full/`~` path; refreshes picker in place while preserving selection/scroll without changing CWD, whereas CLI `tri graduate` enters the graduated directory)* |
 | | `Ctrl-D` | Toggle `[x]` delete mark *(advances selection when marking, stays put when unmarking)* for rapid batch selection |
 | | `Esc` | Cancel sub-prompt → clear delete marks → exit picker without changing directory |
 | | `Ctrl-C` | Cancel current prompt or exit picker immediately |
 
 **TUI visual cues:**
 - Linked Git worktrees display a subtle `[wt]` badge in the picker list.
-- Status messages use semantic colors (green for success, red for errors, yellow for warnings/deletes) and an empty tries folder displays a friendly onboarding prompt (`No experiments yet — type a name and press Enter to create one`).
+- Status messages use semantic colors (green for success, yellow for warnings/deletes, red for errors) and an empty tries folder displays a friendly onboarding prompt (`No experiments yet -- type a name to create YYYY-MM-DD-<name>`).
 
 ---
 
@@ -160,13 +161,13 @@ Interactive selection runs in any standard Windows terminal (Windows Terminal, C
 | `tri list [query]` | — | Output ranked `[pscustomobject]` items for PowerShell pipelines |
 | `tri rename <old> <new>` | `tri mv` | Rename project *(resolves unambiguous slug/fuzzy `<old>`, accepts unquoted multi-word `<new>`)*, preserve date prefix, handle case-only renames & Git worktrees |
 | `tri delete <name> [-Force]` | `tri rm` | Safely delete project *(resolves unambiguous slug/fuzzy `<name>`)*; prompts `[y/N]` interactively, requires `-Force` in non-interactive scripts, prints `Deleted <path>`, and auto-prunes Git worktrees |
-| `tri graduate <name> [target]` | `tri grad` | Move project *(resolves unambiguous slug/fuzzy `<name>`, accepts unquoted multi-word `[target]` or full path)* to graduate root, stripping date prefix by default, and enter it |
+| `tri graduate <name> [target]` | `tri grad` | Move project *(resolves unambiguous slug/fuzzy `<name>`, accepts relative name, relative subdirectory like `work/api-v2`, unquoted multi-word `[target]`, or full/`~` path)* to graduate root, stripping date prefix by default, and enter it |
 | `tri migrate <dir> [name]` | — | Move an external directory into tries using its `LastWriteTime` date and enter it |
 | `tri root` | — | Print the resolved tries root directory |
 | `tri help` | `--help`, `-h` | Show built-in usage reference |
-| `tri version` | `--version` | Print installed version (`tri 1.3.0`) |
+| `tri version` | `--version` | Print installed version (`tri 1.3.1`) |
 
-> **Names starting with `-`, matching a subcommand, or using `--`:** PowerShell strips an unquoted `--` before passing arguments, so use `tri new -- -demo` for leading-dash names (`2026-12-02--demo`), and quote it as `tri '--' list` (or pass `tri -- -- list`) to search literally for `"list"` instead of running `tri list`. Note that named parameters (`-Path`, `-NonInteractive`, `-Force`) must appear *before* an unquoted `--` (otherwise PowerShell treats them as literal positional tokens) — or use the quoted form `tri '--' list -NonInteractive`.
+> **Names starting with `-`, matching a subcommand, or using `--`:** PowerShell strips an unquoted `--` before passing arguments, so use `tri new -- -demo` for leading-dash names (`2026-12-03--demo`), and quote it as `tri '--' list` (or pass `tri -- -- list`) to search literally for `"list"` instead of running `tri list`. Note that named parameters (`-Path`, `-NonInteractive`, `-Force`) must appear *before* an unquoted `--` (otherwise PowerShell treats them as literal positional tokens) — or use the quoted form `tri '--' list -NonInteractive`.
 
 ### Native Tab Completion
 
@@ -214,9 +215,10 @@ tri . experiment                                   # Inside Git repo: detached w
 $env:TRI_PATH = 'D:\experiments'
 $env:TRI_GRADUATE_PATH = 'D:\projects'
 
-# Single-command overrides
+# Single-command overrides & relative subdirectory graduation
 tri -Path 'D:\experiments'
 tri graduate api-gateway-bench -Destination 'D:\projects'
+tri grad api-v2 work/api-v2
 tri graduate api-gateway-bench 'D:\projects\api-gateway'
 
 # Persist across future terminals (reopen PowerShell to apply)
@@ -238,15 +240,18 @@ tri list api | Select-Object Name, Score, LastUsed | Format-Table -AutoSize
 tri cd api-gateway-bench -NonInteractive
 tri rm api-gateway-bench -Force
 
-# Exported PowerShell functions
-New-TriProject    -Name 'demo' -Path 'D:\experiments'              # Returns DirectoryInfo without changing CWD
-Get-TriProject    -Query 'demo' -Path 'D:\experiments'
-Enter-TriProject  -Name 'demo' -Path 'D:\experiments'
-Rename-TriProject -Name 'demo' -NewName 'demo-v2' -Path 'D:\experiments'
-Move-TriProject   -Name 'demo-v2' -Destination 'D:\projects' -Path 'D:\experiments'
-Import-TriProject -SourcePath 'D:\old-lab' -Path 'D:\experiments'
-Remove-TriProject -Name 'demo-v2' -Path 'D:\experiments'           # Supports -WhatIf and -Confirm
+# Exported PowerShell functions (take exact directory names)
+$p   = New-TriProject    -Name 'demo' -Path 'D:\experiments'                 # Returns DirectoryInfo without changing CWD
+Get-TriProject           -Query 'demo' -Path 'D:\experiments'
+Enter-TriProject         -Name $p.Name -Path 'D:\experiments'
+$r   = Rename-TriProject -Name $p.Name -NewName 'demo-v2' -Path 'D:\experiments'
+Move-TriProject          -Name $r.Name -Destination 'D:\projects' -Path 'D:\experiments'
+Import-TriProject        -SourcePath 'D:\old-lab' -Path 'D:\experiments'
+$tmp = New-TriProject    -Name 'scratch' -Path 'D:\experiments'
+Remove-TriProject        -Name $tmp.Name -Path 'D:\experiments'              # Supports -WhatIf and -Confirm
 ```
+
+> **Note:** Low-level `*-TriProject` cmdlets accept exact directory names (such as `$p.Name`, e.g. `2026-12-03-demo`), whereas `tri` adds date-stripped slug and fuzzy resolution.
 
 **Unambiguous matching rules:** `tri cd <name> -NonInteractive`, `tri delete`, `tri rename`, and `tri graduate` all share the same resolver: prefer a unique exact match against the full directory name or date-stripped slug (with whitespace normalized to `-`), then fall back to a unique fuzzy match. Ambiguous matches or zero matches throw a descriptive error instead of guessing.
 
@@ -283,6 +288,7 @@ Measured on Windows with precompiled runtime DLLs installed via `.\install.ps1`:
 - **Safe deletion (`DeleteDirectorySafe`):** Uses an iterative bottom-up stack traversal (immune to stack overflow on deep `node_modules` trees), clears `ReadOnly` attributes, and checks `FileAttributes.ReparsePoint` on the root and every nested subdirectory so symbolic links and junctions are unlinked without ever traversing into or deleting their targets.
 - **Safe cross-volume moves (`MoveDirectorySafe`):** Uses atomic `Directory.Move` on the same volume. Across volumes, performs a file-by-file copy that explicitly rejects reparse points/junctions (rolling back partial copies on failure) before safely removing the source.
 - **Windows naming rules:** Rejects Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1–9`, `LPT1–9`), invalid filename characters, trailing dots/spaces, reserved `.tri` / `.tri.*` names, and slugs exceeding 120 characters (255 total). Case-only renames on NTFS are handled cleanly via a two-step temporary move.
+- **Path-length note (PS 5.1 vs. PS 7):** Windows PowerShell 5.1 runs on .NET Framework 4.x and remains subject to the OS 260-character `MAX_PATH` limit for deeply nested paths, whereas PowerShell 7 supports long paths when enabled on Windows.
 
 </details>
 

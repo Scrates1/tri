@@ -30,7 +30,31 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate docs JavaScript syntax
-        run: node --check docs/ranker.js
+        run: |
+          node --check docs/ranker.js
+          node -e '
+          const fs = require("fs");
+          const os = require("os");
+          const path = require("path");
+          const crypto = require("crypto");
+          const { execFileSync } = require("child_process");
+          const html = fs.readFileSync("docs/index.html", "utf8");
+          const re = /<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
+          const blocks = [];
+          let m;
+          while ((m = re.exec(html)) !== null) blocks.push(m[1]);
+          if (blocks.length === 0) throw new Error("No inline <script> blocks found in docs/index.html.");
+          const tmp = path.join(os.tmpdir(), "tri-pages-check-" + crypto.randomBytes(8).toString("hex") + ".js");
+          try {
+            blocks.forEach((code) => {
+              fs.writeFileSync(tmp, code, "utf8");
+              execFileSync(process.execPath, ["--check", tmp], { stdio: "inherit" });
+            });
+            console.log("OK: " + blocks.length + " inline <script> block(s) in docs/index.html passed node --check.");
+          } finally {
+            if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+          }
+          '
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

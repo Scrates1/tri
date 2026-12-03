@@ -77,11 +77,16 @@ namespace TriV2
 
         public static Match[] Rank(Item[] items, string query)
         {
+            return Rank(items, query, DateTime.UtcNow);
+        }
+
+        public static Match[] Rank(Item[] items, string query, DateTime utcNow)
+        {
             if (items == null || items.Length == 0) return new Match[0];
 
             string normQuery = WhitespaceRegex.Replace((query ?? "").Trim().ToLowerInvariant(), "-");
             List<Match> results = new List<Match>(normQuery.Length == 0 ? items.Length : Math.Min(items.Length, 64));
-            DateTime now = DateTime.UtcNow;
+            DateTime now = utcNow.Kind == DateTimeKind.Utc ? utcNow : utcNow.ToUniversalTime();
 
             if (normQuery.Length == 0)
             {
@@ -157,7 +162,7 @@ namespace TriV2
             results.Sort(delegate(Match a, Match b)
             {
                 int cmp = b.Score.CompareTo(a.Score);
-                if (cmp == 0) cmp = b.Item.LastUsed.CompareTo(a.Item.LastUsed);
+                if (cmp == 0) cmp = b.Item.LastUsed.ToUniversalTime().CompareTo(a.Item.LastUsed.ToUniversalTime());
                 return cmp != 0 ? cmp : StringComparer.OrdinalIgnoreCase.Compare(a.Item.Name, b.Item.Name);
             });
             return results.ToArray();

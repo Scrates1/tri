@@ -92,6 +92,26 @@ jobs:
           }
           Write-Host 'OK: Test-ModuleManifest passed on powershell.'
 
+          # 5. Verify version consistency across Tri\Tri.psd1, Tri\Private\Commands.ps1, and docs\index.html
+          $version = (Test-ModuleManifest -Path .\Tri\Tri.psd1).Version.ToString()
+          $commandsText = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath 'Tri\Private\Commands.ps1').Path, [System.Text.Encoding]::UTF8)
+          $cmdVersionMatch = [regex]::Match($commandsText, '\$triVersion\s*=.*else\s*\{\s*''([^'']+)''\s*\}')
+          if (-not $cmdVersionMatch.Success) {
+            throw 'Could not locate fallback $triVersion in Tri\Private\Commands.ps1.'
+          }
+          if ($cmdVersionMatch.Groups[1].Value -ne $version) {
+            throw "Version mismatch: Tri\Tri.psd1 is '$version' but Tri\Private\Commands.ps1 fallback is '$($cmdVersionMatch.Groups[1].Value)'."
+          }
+          $docsHtml = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath 'docs\index.html').Path, [System.Text.Encoding]::UTF8)
+          $docsVersionMatch = [regex]::Match($docsHtml, 'tri\s+([^\s''"]+)\s+\(Browser Simulator\)')
+          if (-not $docsVersionMatch.Success) {
+            throw 'Could not locate simulator version (tri <version> (Browser Simulator)) in docs\index.html.'
+          }
+          if ($docsVersionMatch.Groups[1].Value -ne $version) {
+            throw "Version mismatch: Tri\Tri.psd1 is '$version' but docs\index.html simulator is '$($docsVersionMatch.Groups[1].Value)'."
+          }
+          Write-Host "OK: Version consistency verified ($version across Tri.psd1, Commands.ps1, docs/index.html)."
+
       - name: Docs JS & Ranker Parity
         shell: pwsh
         run: |

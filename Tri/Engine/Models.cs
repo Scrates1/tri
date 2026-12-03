@@ -133,6 +133,24 @@ namespace TriV2
             if (_cursor < _offsets.Length) _cursor++;
         }
 
+        public void MoveWordLeft()
+        {
+            if (_cursor <= 0 || _offsets.Length == 0) return;
+            int idx = _cursor;
+            while (idx > 0 && IsWordSeparatorElement(idx - 1)) idx--;
+            while (idx > 0 && !IsWordSeparatorElement(idx - 1)) idx--;
+            _cursor = idx;
+        }
+
+        public void MoveWordRight()
+        {
+            if (_cursor >= _offsets.Length) return;
+            int idx = _cursor;
+            while (idx < _offsets.Length && !IsWordSeparatorElement(idx)) idx++;
+            while (idx < _offsets.Length && IsWordSeparatorElement(idx)) idx++;
+            _cursor = idx;
+        }
+
         public void MoveHome()
         {
             _cursor = 0;

@@ -9,39 +9,11 @@ if (-not $documents) { throw 'Cannot locate the current user Documents directory
 $manifest = Test-ModuleManifest ([WildcardPattern]::Escape((Join-Path $sourceModule 'Tri.psd1')))
 $version = $manifest.Version.ToString()
 
-$sourceEngineDir = Join-Path $sourceModule 'Engine'
-if (-not [IO.Directory]::Exists($sourceEngineDir)) {
-    throw "Engine source directory not found: $sourceEngineDir"
-}
-$sourceEngineFiles = @(Get-ChildItem -LiteralPath $sourceEngineDir -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
-if ($sourceEngineFiles.Count -eq 0) {
-    throw "No C# source files found in: $sourceEngineDir"
-}
+. (Join-Path $sourceModule 'Private/EngineCache.ps1')
 
-$sha = [System.Security.Cryptography.SHA256]::Create()
-$ms = New-Object System.IO.MemoryStream
-$utf8 = New-Object System.Text.UTF8Encoding($false)
-try {
-    $sortedSourceFiles = @($sourceEngineFiles | Sort-Object { [IO.Path]::GetFileName($_) })
-    foreach ($filePath in $sortedSourceFiles) {
-        $nameBytes = $utf8.GetBytes([IO.Path]::GetFileName($filePath))
-        $ms.Write($nameBytes, 0, $nameBytes.Length)
-        $ms.WriteByte(0)
-        $contentBytes = [IO.File]::ReadAllBytes($filePath)
-        $lenBytes = $utf8.GetBytes($contentBytes.Length.ToString([Globalization.CultureInfo]::InvariantCulture))
-        $ms.Write($lenBytes, 0, $lenBytes.Length)
-        $ms.WriteByte(0)
-        if ($contentBytes.Length -gt 0) {
-            $ms.Write($contentBytes, 0, $contentBytes.Length)
-        }
-        $ms.WriteByte(0)
-    }
-    $ms.Position = 0
-    $engineHash = ([BitConverter]::ToString($sha.ComputeHash($ms)).Replace('-', '').ToLowerInvariant()).Substring(0, 12)
-} finally {
-    $ms.Dispose()
-    $sha.Dispose()
-}
+$sourceEngineDir = Join-Path $sourceModule 'Engine'
+$sourceEngineFiles = @(Get-TriEngineSourceFiles -EngineDir $sourceEngineDir)
+$engineHash = Get-TriEngineHash -SourceFiles $sourceEngineFiles
 
 $currentEdition = if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') { 'Core' } else { 'Desktop' }
 $targets = @(
@@ -51,33 +23,16 @@ $targets = @(
 
 $childPrecompileScript = @'
 $ErrorActionPreference = 'Stop'
-$tempDll = $null
 try {
-    $major = [Environment]::Version.Major
-    $tag = if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') { 'netcore' + $major } else { 'netfx' + $major }
-    $dllName = "Tri.Engine.$tag.$($env:TRI_BUILD_HASH).dll"
-    $binDir = $env:TRI_BUILD_BIN
+    . $env:TRI_BUILD_CACHE_SCRIPT
+    $tag = Get-TriRuntimeTag
     $srcDir = $env:TRI_BUILD_SRC_DIR
-    $srcFiles = @(Get-ChildItem -LiteralPath $srcDir -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
-    if ($srcFiles.Count -eq 0) { throw "No C# source files found in: $srcDir" }
+    $binDir = $env:TRI_BUILD_BIN
+    $srcFiles = @(Get-TriEngineSourceFiles -EngineDir $srcDir)
+    $hash = Get-TriEngineHash -SourceFiles $srcFiles
+    $dllName = "Tri.Engine.$tag.$hash.dll"
     $dllPath = Join-Path $binDir $dllName
-    $tempDll = Join-Path $binDir ('.' + [IO.Path]::GetFileNameWithoutExtension($dllName) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
-    [void][IO.Directory]::CreateDirectory($binDir)
-    Add-Type -LiteralPath $srcFiles -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
-    $maxRetries = 5
-    for ($attempt = 0; $attempt -le $maxRetries; $attempt++) {
-        try {
-            if ([IO.File]::Exists($dllPath)) { [IO.File]::Replace($tempDll, $dllPath, [NullString]::Value) }
-            else { [IO.File]::Move($tempDll, $dllPath) }
-            break
-        } catch [IO.IOException], [UnauthorizedAccessException] {
-            if ($attempt -eq $maxRetries) {
-                if (-not [IO.File]::Exists($dllPath)) { throw }
-                break
-            }
-            Start-Sleep -Milliseconds 20
-        }
-    }
+    Build-TriEngineAssembly -SourceFiles $srcFiles -OutputPath $dllPath
     foreach ($oldFile in [IO.Directory]::GetFiles($binDir, '*.dll')) {
         if ([IO.Path]::GetFileName($oldFile) -ne $dllName) {
             try { [IO.File]::Delete($oldFile) } catch {}
@@ -87,10 +42,6 @@ try {
 } catch {
     Write-Output ('ERR:' + $_.Exception.Message)
     exit 1
-} finally {
-    if ($tempDll -and [IO.File]::Exists($tempDll)) {
-        try { [IO.File]::Delete($tempDll) } catch {}
-    }
 }
 '@
 
@@ -103,6 +54,10 @@ foreach ($target in $targets) {
     $destEngineDir = Join-Path $destination 'Engine'
     if ([IO.Directory]::Exists($destEngineDir)) {
         Remove-Item -LiteralPath $destEngineDir -Recurse -Force
+    }
+    $destPrivateDir = Join-Path $destination 'Private'
+    if ([IO.Directory]::Exists($destPrivateDir)) {
+        Remove-Item -LiteralPath $destPrivateDir -Recurse -Force
     }
     $legacyEngineFile = Join-Path $destination 'Engine.cs'
     if ([IO.File]::Exists($legacyEngineFile)) {
@@ -118,39 +73,17 @@ foreach ($target in $targets) {
     }
 
     $binDir = Join-Path $destination 'bin'
-    $destEngineFiles = @(Get-ChildItem -LiteralPath $destEngineDir -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
+    $destEngineFiles = @(Get-TriEngineSourceFiles -EngineDir $destEngineDir)
     try {
         [void][IO.Directory]::CreateDirectory($binDir)
         if ($currentEdition -eq $target.Edition) {
-            $major = [Environment]::Version.Major
-            $runtimeTag = if ($currentEdition -eq 'Core') { 'netcore' + $major } else { 'netfx' + $major }
+            $runtimeTag = Get-TriRuntimeTag
             $dllName = "Tri.Engine.$runtimeTag.$engineHash.dll"
             $dllPath = Join-Path $binDir $dllName
-            $tempDll = Join-Path $binDir ('.' + [IO.Path]::GetFileNameWithoutExtension($dllName) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
-            try {
-                Add-Type -LiteralPath $destEngineFiles -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
-                $maxRetries = 5
-                for ($attempt = 0; $attempt -le $maxRetries; $attempt++) {
-                    try {
-                        if ([IO.File]::Exists($dllPath)) { [IO.File]::Replace($tempDll, $dllPath, [NullString]::Value) }
-                        else { [IO.File]::Move($tempDll, $dllPath) }
-                        break
-                    } catch [IO.IOException], [UnauthorizedAccessException] {
-                        if ($attempt -eq $maxRetries) {
-                            if (-not [IO.File]::Exists($dllPath)) { throw }
-                            break
-                        }
-                        Start-Sleep -Milliseconds 20
-                    }
-                }
-                foreach ($oldFile in [IO.Directory]::GetFiles($binDir, '*.dll')) {
-                    if ([IO.Path]::GetFileName($oldFile) -ne $dllName) {
-                        try { [IO.File]::Delete($oldFile) } catch {}
-                    }
-                }
-            } finally {
-                if ([IO.File]::Exists($tempDll)) {
-                    try { [IO.File]::Delete($tempDll) } catch {}
+            Build-TriEngineAssembly -SourceFiles $destEngineFiles -OutputPath $dllPath
+            foreach ($oldFile in [IO.Directory]::GetFiles($binDir, '*.dll')) {
+                if ([IO.Path]::GetFileName($oldFile) -ne $dllName) {
+                    try { [IO.File]::Delete($oldFile) } catch {}
                 }
             }
             Write-Host "Installed $destination (precompiled $dllName)"
@@ -162,11 +95,11 @@ foreach ($target in $targets) {
             }
             $prevSrcDir = $env:TRI_BUILD_SRC_DIR
             $prevBin = $env:TRI_BUILD_BIN
-            $prevHash = $env:TRI_BUILD_HASH
+            $prevCacheScript = $env:TRI_BUILD_CACHE_SCRIPT
             try {
                 $env:TRI_BUILD_SRC_DIR = $destEngineDir
                 $env:TRI_BUILD_BIN = $binDir
-                $env:TRI_BUILD_HASH = $engineHash
+                $env:TRI_BUILD_CACHE_SCRIPT = Join-Path $destination 'Private/EngineCache.ps1'
                 $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childPrecompileScript))
                 $prevEap = $ErrorActionPreference
                 $outputLines = @()
@@ -212,7 +145,7 @@ foreach ($target in $targets) {
             } finally {
                 $env:TRI_BUILD_SRC_DIR = $prevSrcDir
                 $env:TRI_BUILD_BIN = $prevBin
-                $env:TRI_BUILD_HASH = $prevHash
+                $env:TRI_BUILD_CACHE_SCRIPT = $prevCacheScript
             }
         }
     } catch {

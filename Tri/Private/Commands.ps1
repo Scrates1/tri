@@ -40,6 +40,40 @@ PowerShell reserves the word "try", so this module uses "tri".
 '@
 }
 
+function Test-TriSubcommandHelpEscaped {
+    param($Invocation)
+    try {
+        if ($null -eq $Invocation) { return $false }
+        $line = $Invocation.Line
+        $offset = $Invocation.OffsetInLine - 1
+        if ([string]::IsNullOrEmpty($line) -or $offset -lt 0 -or $offset -ge $line.Length) { return $false }
+        $tokens = $null
+        $parseErrors = $null
+        $ast = [System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$tokens, [ref]$parseErrors)
+        if ($null -eq $ast -or $null -eq $tokens) { return $false }
+        $cmdAst = $ast.Find({
+            param($n)
+            $n -is [System.Management.Automation.Language.CommandAst] -and $n.Extent.StartOffset -eq $offset
+        }, $true)
+        if ($null -eq $cmdAst) { return $false }
+        $startOff = $cmdAst.Extent.StartOffset
+        $endOff = $cmdAst.Extent.EndOffset
+        foreach ($tok in $tokens) {
+            if ($tok.Extent.StartOffset -lt $startOff) { continue }
+            if ($tok.Extent.EndOffset -gt $endOff) { break }
+            if ($tok.Kind -eq [System.Management.Automation.Language.TokenKind]::MinusMinus) {
+                return $true
+            }
+            if ($tok.Text -in @('-h', '--help')) {
+                return $false
+            }
+        }
+    } catch {
+        # Best-effort inspection only.
+    }
+    return $false
+}
+
 function tri {
 <#
 .SYNOPSIS
@@ -106,19 +140,35 @@ function tri {
     if (-not $literalQuery -and $words.Count -gt 0 -and $words[0] -in @('help','--help','-h')) { Show-TriHelp; return }
     if (-not $literalQuery -and $words.Count -gt 0 -and $words[0] -in @('--version','version')) {
         $moduleInfo = $MyInvocation.MyCommand.Module
-        $triVersion = if ($null -ne $moduleInfo -and $null -ne $moduleInfo.Version) { $moduleInfo.Version.ToString() } else { '1.3.0' }
+        $triVersion = if ($null -ne $moduleInfo -and $null -ne $moduleInfo.Version) { $moduleInfo.Version.ToString() } else { '1.3.1' }
         "tri $triVersion"
         return
     }
-    $root = Get-TriRoot $Path
+    $knownSubcommands = @('new', 'list', 'cd', 'delete', 'rm', 'rename', 'mv', 'graduate', 'grad', 'migrate', 'clone', 'worktree', '.', 'root')
     $command = if (-not $literalQuery -and $words.Count -gt 0) { $words[0] } else { '' }
     $rest = @()
     if (-not $literalQuery -and $words.Count -gt 1) {
-        $rest = @($words[1..($words.Count - 1)])
+        $rawRest = @($words[1..($words.Count - 1)])
+        if ($command -in $knownSubcommands -and $rawRest.Count -gt 0 -and $rawRest[0] -ne '--') {
+            $hasHelpFlag = $false
+            foreach ($arg in $rawRest) {
+                if ($arg -eq '--') { break }
+                if ($arg -in @('-h', '--help')) {
+                    $hasHelpFlag = $true
+                    break
+                }
+            }
+            if ($hasHelpFlag -and -not (Test-TriSubcommandHelpEscaped $MyInvocation)) {
+                Show-TriHelp
+                return
+            }
+        }
+        $rest = $rawRest
         if ($rest.Count -gt 0 -and $rest[0] -eq '--') {
             if ($rest.Count -gt 1) { $rest = @($rest[1..($rest.Count - 1)]) } else { $rest = @() }
         }
     }
+    $root = Get-TriRoot $Path
     $created = $null
     switch ($command) {
         'root' { $root; return }
@@ -159,6 +209,7 @@ function tri {
             $gradTarget = if ($rest.Count -ge 2) { ($rest[1..($rest.Count - 1)] -join ' ') } else { '' }
             $graduated = Move-TriProject -Name $resolvedName -NewName $gradTarget -Destination $Destination -Path $root
             Set-Location -LiteralPath $graduated.FullName -ErrorAction Stop
+            [Environment]::CurrentDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
             Write-Host $graduated.FullName
             return
         }
@@ -200,7 +251,7 @@ function tri {
                     }
                     $created = New-TriProject -Name $fallbackName -Path $root
                 }
-            } elseif (-not $literalQuery -and $command -match '^(\.\.?[/\\]|[a-zA-Z]:[/\\]|\\\\)') {
+            } elseif (-not $literalQuery -and $command -match '^(\.\.?[/\\]|~[/\\]|[a-zA-Z]:[/\\]|\\\\)') {
                 $worktreeName = if ($rest.Count -ge 1) { ($rest -join ' ') } else { '' }
                 $created = New-TriWorktree -Repository $command -Name $worktreeName -Root $root
             } else {
@@ -209,10 +260,12 @@ function tri {
                 $statusMessage = ''
                 $selectedIndex = 0
                 $scrollTop = 0
+                $pendingSelectedName = ''
                 $gradRoot = if (-not $NonInteractive) { Get-TriGraduateRoot -Destination $Destination -Root $root } else { '' }
                 while ($true) {
-                    $selection = Select-TriProject -Query $query -Root $root -NonInteractive:$NonInteractive -ExistingOnly:$existingOnly -StatusMessage $statusMessage -GraduateRoot $gradRoot -InitialSelected $selectedIndex -InitialScrollTop $scrollTop
+                    $selection = Select-TriProject -Query $query -Root $root -NonInteractive:$NonInteractive -ExistingOnly:$existingOnly -StatusMessage $statusMessage -GraduateRoot $gradRoot -InitialSelected $selectedIndex -InitialScrollTop $scrollTop -InitialSelectedName $pendingSelectedName
                     $statusMessage = ''
+                    $pendingSelectedName = ''
                     if ($null -ne $selection.PSObject.Properties['SelectedIndex']) { $selectedIndex = [int]$selection.SelectedIndex }
                     if ($null -ne $selection.PSObject.Properties['ScrollTop']) { $scrollTop = [int]$selection.ScrollTop }
                     if ($selection.Action -eq 'Cancel') { return }
@@ -223,7 +276,7 @@ function tri {
                             if ($warnList.Count -gt 0) {
                                 $statusMessage = "WARN: $([string]$warnList[0])"
                             } else {
-                                $statusMessage = "OK: Deleted $($selection.Value)"
+                                $statusMessage = "WARN: Deleted $($selection.Value)"
                             }
                         } catch {
                             $statusMessage = "ERR: Delete failed: $($_.Exception.Message)"
@@ -255,7 +308,7 @@ function tri {
                         } elseif ($warnList.Count -gt 0) {
                             $statusMessage = "WARN: Deleted $deletedCount $noun ($($warnList[0]))"
                         } else {
-                            $statusMessage = "OK: Deleted $deletedCount $noun"
+                            $statusMessage = "WARN: Deleted $deletedCount $noun"
                         }
                         $query = if ($null -ne $selection.Query) { $selection.Query } else { '' }
                         if ($NonInteractive) { return }
@@ -264,11 +317,15 @@ function tri {
                     if ($selection.Action -eq 'Rename') {
                         $warnList = New-Object System.Collections.ArrayList
                         try {
-                            Rename-TriProject -Name $selection.Value -NewName $selection.Target -Path $root -WarningVariable +warnList -WarningAction SilentlyContinue | Out-Null
+                            $renamed = Rename-TriProject -Name $selection.Value -NewName $selection.Target -Path $root -WarningVariable +warnList -WarningAction SilentlyContinue
+                            if ($null -ne $renamed) {
+                                $pendingSelectedName = $renamed.Name
+                            }
+                            $renamedLabel = if ($null -ne $renamed) { $renamed.Name } else { $selection.Target }
                             if ($warnList.Count -gt 0) {
                                 $statusMessage = "WARN: $([string]$warnList[0])"
                             } else {
-                                $statusMessage = "OK: Renamed to $($selection.Target)"
+                                $statusMessage = "OK: Renamed to $renamedLabel"
                             }
                         } catch {
                             $statusMessage = "ERR: Rename failed: $($_.Exception.Message)"

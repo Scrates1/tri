@@ -19,6 +19,11 @@ namespace TriV2
             return FileSystem.LoadItems(root, visits);
         }
 
+        public static Item[] LoadItems(string root, IDictionary visits, bool detectWorktrees)
+        {
+            return FileSystem.LoadItems(root, visits, detectWorktrees);
+        }
+
         public static string[] FindStaleVisitKeys(string root, ICollection visitKeys, string keepKey)
         {
             return FileSystem.FindStaleVisitKeys(root, visitKeys, keepKey);
@@ -27,6 +32,11 @@ namespace TriV2
         public static Match[] Rank(Item[] items, string query)
         {
             return FuzzyRanker.Rank(items, query);
+        }
+
+        public static Match[] Rank(Item[] items, string query, DateTime utcNow)
+        {
+            return FuzzyRanker.Rank(items, query, utcNow);
         }
 
         public static void DeleteDirectorySafe(string targetPath)
@@ -95,6 +105,21 @@ namespace TriV2
             int initialScrollTop,
             string homeDir)
         {
+            return Pick(items, query, root, allowCreate, statusMessage, graduateRoot, initialSelected, initialScrollTop, homeDir, null);
+        }
+
+        public static Selection Pick(
+            Item[] items,
+            string query,
+            string root,
+            bool allowCreate,
+            string statusMessage,
+            string graduateRoot,
+            int initialSelected,
+            int initialScrollTop,
+            string homeDir,
+            string initialSelectedName)
+        {
             if (Console.IsInputRedirected || Console.IsOutputRedirected)
                 throw new InvalidOperationException("Interactive selection requires a terminal. Use tri list or tri cd -NonInteractive.");
 
@@ -103,33 +128,42 @@ namespace TriV2
             if (!GetConsoleMode(output, out originalMode) || !SetConsoleMode(output, originalMode | 5))
                 throw new InvalidOperationException("This terminal cannot display the picker. Use Windows Terminal, tri list or tri cd -NonInteractive.");
 
-            bool originalControlC = Console.TreatControlCAsInput;
+            bool hasOriginalControlC = false;
+            bool originalControlC = false;
             bool enteredScreen = false;
-            Item[] safeItems = items ?? new Item[0];
-            LineBuffer queryBuf = new LineBuffer(query ?? "");
-            LineBuffer renameBuf = new LineBuffer();
-            LineBuffer graduateBuf = new LineBuffer();
-            string effectiveGraduateRoot = !String.IsNullOrWhiteSpace(graduateRoot)
-                ? graduateRoot
-                : ProjectValidator.ResolveDefaultGraduateRoot(root, homeDir);
-
-            string activeStatus = String.IsNullOrEmpty(statusMessage) ? null : statusMessage;
-            int selected = initialSelected > 0 ? initialSelected : 0;
-            int scrollTop = initialScrollTop > 0 ? initialScrollTop : 0;
-            bool queryDirty = true;
-            Match[] matches = new Match[0];
-            string createName = null;
-
-            PickerMode mode = PickerMode.Browse;
-            string actionTargetName = null;
-            string actionTargetPath = null;
-            string[] pendingDeleteTargets = null;
-            string renameError = null;
-            string graduateError = null;
-            HashSet<string> markedForDelete = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
+                originalControlC = Console.TreatControlCAsInput;
+                hasOriginalControlC = true;
+
+                Item[] safeItems = items ?? new Item[0];
+                LineBuffer queryBuf = new LineBuffer(query ?? "");
+                LineBuffer renameBuf = new LineBuffer();
+                LineBuffer graduateBuf = new LineBuffer();
+                string effectiveGraduateRoot = !String.IsNullOrWhiteSpace(graduateRoot)
+                    ? graduateRoot
+                    : ProjectValidator.ResolveDefaultGraduateRoot(root, homeDir);
+
+                string activeStatus = String.IsNullOrEmpty(statusMessage) ? null : statusMessage;
+                int selected = initialSelected > 0 ? initialSelected : 0;
+                int scrollTop = initialScrollTop > 0 ? initialScrollTop : 0;
+                string pendingInitialName = String.IsNullOrEmpty(initialSelectedName) ? null : initialSelectedName;
+                bool queryDirty = true;
+                Match[] matches = new Match[0];
+                string createName = null;
+
+                PickerMode mode = PickerMode.Browse;
+                string actionTargetName = null;
+                string actionTargetPath = null;
+                string[] pendingDeleteTargets = null;
+                string renameError = null;
+                string graduateError = null;
+                HashSet<string> markedForDelete = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                int width = 80;
+                int height = 24;
+
                 Console.TreatControlCAsInput = true;
                 Console.Write(Esc + "?1049h" + Esc + "?25l");
                 enteredScreen = true;
@@ -144,11 +178,18 @@ namespace TriV2
                     }
 
                     int count = matches.Length + (String.IsNullOrEmpty(createName) ? 0 : 1);
-                    selected = Math.Max(0, Math.Min(selected, count - 1));
-                    int width = Console.WindowWidth;
-                    int height = Console.WindowHeight;
+                    TryGetWindowSize(ref width, ref height);
                     int rows = AnsiRenderer.VisibleRowCount(height);
-                    scrollTop = AnsiRenderer.AdjustScroll(scrollTop, selected, Math.Max(1, rows), count);
+                    if (pendingInitialName != null)
+                    {
+                        ResolveInitialSelection(matches, pendingInitialName, count, rows, ref selected, ref scrollTop);
+                        pendingInitialName = null;
+                    }
+                    else
+                    {
+                        selected = Math.Max(0, Math.Min(selected, count - 1));
+                        scrollTop = AnsiRenderer.AdjustScroll(scrollTop, selected, Math.Max(1, rows), count);
+                    }
 
                     Console.Write(AnsiRenderer.RenderFrame(
                         width, height,
@@ -159,10 +200,13 @@ namespace TriV2
                     while (!Console.KeyAvailable)
                     {
                         System.Threading.Thread.Sleep(15);
-                        if (width != Console.WindowWidth || height != Console.WindowHeight)
+                        int curW = width;
+                        int curH = height;
+                        TryGetWindowSize(ref curW, ref curH);
+                        if (width != curW || height != curH)
                         {
-                            width = Console.WindowWidth;
-                            height = Console.WindowHeight;
+                            width = curW;
+                            height = curH;
                             rows = AnsiRenderer.VisibleRowCount(height);
                             scrollTop = AnsiRenderer.AdjustScroll(scrollTop, selected, Math.Max(1, rows), count);
                             Console.Write(AnsiRenderer.RenderFrame(
@@ -313,23 +357,39 @@ namespace TriV2
                         }
                         continue;
                     }
-                    if (ctrlOnly && key.Key == ConsoleKey.R && selected < matches.Length && markedForDelete.Count == 0)
+                    if (ctrlOnly && key.Key == ConsoleKey.R)
                     {
-                        mode = PickerMode.Rename;
-                        actionTargetName = matches[selected].Item.Name;
-                        renameBuf.SetText(ProjectValidator.StripDatePrefix(actionTargetName));
-                        renameError = null;
+                        if (markedForDelete.Count > 0)
+                        {
+                            activeStatus = "WARN: Press Esc to clear delete marks before renaming/graduating";
+                            continue;
+                        }
+                        if (selected < matches.Length)
+                        {
+                            mode = PickerMode.Rename;
+                            actionTargetName = matches[selected].Item.Name;
+                            renameBuf.SetText(ProjectValidator.StripDatePrefix(actionTargetName));
+                            renameError = null;
+                        }
                         continue;
                     }
-                    if (ctrlOnly && key.Key == ConsoleKey.G && selected < matches.Length && markedForDelete.Count == 0)
+                    if (ctrlOnly && key.Key == ConsoleKey.G)
                     {
-                        mode = PickerMode.Graduate;
-                        actionTargetName = matches[selected].Item.Name;
-                        actionTargetPath = !String.IsNullOrWhiteSpace(matches[selected].Item.Path)
-                            ? matches[selected].Item.Path
-                            : (!String.IsNullOrWhiteSpace(root) ? Path.Combine(root, actionTargetName) : null);
-                        graduateBuf.SetText(ProjectValidator.StripDatePrefix(actionTargetName));
-                        graduateError = null;
+                        if (markedForDelete.Count > 0)
+                        {
+                            activeStatus = "WARN: Press Esc to clear delete marks before renaming/graduating";
+                            continue;
+                        }
+                        if (selected < matches.Length)
+                        {
+                            mode = PickerMode.Graduate;
+                            actionTargetName = matches[selected].Item.Name;
+                            actionTargetPath = !String.IsNullOrWhiteSpace(matches[selected].Item.Path)
+                                ? matches[selected].Item.Path
+                                : (!String.IsNullOrWhiteSpace(root) ? Path.Combine(root, actionTargetName) : null);
+                            graduateBuf.SetText(ProjectValidator.StripDatePrefix(actionTargetName));
+                            graduateError = null;
+                        }
                         continue;
                     }
                     if (key.Key == ConsoleKey.UpArrow || (ctrlOnly && (key.Key == ConsoleKey.P || key.Key == ConsoleKey.K)))
@@ -344,12 +404,14 @@ namespace TriV2
                     }
                     if (key.Key == ConsoleKey.PageUp)
                     {
-                        selected = Math.Max(0, selected - Math.Max(1, AnsiRenderer.VisibleRowCount(Console.WindowHeight)));
+                        TryGetWindowSize(ref width, ref height);
+                        selected = Math.Max(0, selected - Math.Max(1, AnsiRenderer.VisibleRowCount(height)));
                         continue;
                     }
                     if (key.Key == ConsoleKey.PageDown)
                     {
-                        selected = Math.Min(count - 1, selected + Math.Max(1, AnsiRenderer.VisibleRowCount(Console.WindowHeight)));
+                        TryGetWindowSize(ref width, ref height);
+                        selected = Math.Min(count - 1, selected + Math.Max(1, AnsiRenderer.VisibleRowCount(height)));
                         continue;
                     }
 
@@ -368,8 +430,46 @@ namespace TriV2
             finally
             {
                 if (enteredScreen) Console.Write(Esc + "0m" + Esc + "?25h" + Esc + "?1049l");
-                Console.TreatControlCAsInput = originalControlC;
+                if (hasOriginalControlC) Console.TreatControlCAsInput = originalControlC;
                 SetConsoleMode(output, originalMode);
+            }
+        }
+
+        internal static void ResolveInitialSelection(
+            Match[] matches,
+            string initialSelectedName,
+            int totalCount,
+            int visibleRows,
+            ref int selected,
+            ref int scrollTop)
+        {
+            if (!String.IsNullOrEmpty(initialSelectedName) && matches != null)
+            {
+                for (int i = 0; i < matches.Length; i++)
+                {
+                    if (matches[i] != null && matches[i].Item != null && matches[i].Item.Name != null &&
+                        matches[i].Item.Name.Equals(initialSelectedName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        selected = i;
+                        break;
+                    }
+                }
+            }
+            selected = Math.Max(0, Math.Min(selected, totalCount - 1));
+            scrollTop = AnsiRenderer.AdjustScroll(scrollTop, selected, Math.Max(1, visibleRows), totalCount);
+        }
+
+        private static void TryGetWindowSize(ref int width, ref int height)
+        {
+            try
+            {
+                int w = Console.WindowWidth;
+                int h = Console.WindowHeight;
+                if (w > 0) width = w;
+                if (h > 0) height = h;
+            }
+            catch (IOException)
+            {
             }
         }
 
@@ -382,6 +482,16 @@ namespace TriV2
             out bool textChanged)
         {
             textChanged = false;
+            if (ctrlOnly && key.Key == ConsoleKey.LeftArrow)
+            {
+                buf.MoveWordLeft();
+                return true;
+            }
+            if (ctrlOnly && key.Key == ConsoleKey.RightArrow)
+            {
+                buf.MoveWordRight();
+                return true;
+            }
             if (key.Key == ConsoleKey.LeftArrow)
             {
                 buf.MoveLeft();
@@ -410,7 +520,7 @@ namespace TriV2
                 textChanged = buf.Text != before;
                 return true;
             }
-            if (ctrlOnly && key.Key == ConsoleKey.W)
+            if (ctrlOnly && (key.Key == ConsoleKey.W || key.Key == ConsoleKey.Backspace))
             {
                 buf.DeleteWordBackward();
                 textChanged = buf.Text != before;

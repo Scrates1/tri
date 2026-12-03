@@ -172,6 +172,9 @@ function Get-TriCloneDefaultName {
 function New-TriClone {
     param([string]$Repository, [string]$Name, [string]$Root)
     if ([string]::IsNullOrWhiteSpace($Repository) -or $Repository.StartsWith('-')) { throw 'Provide a Git URL or local repository path.' }
+    if ($Repository -notmatch '^(?i:https?|ssh|git|file)://' -and $Repository -notmatch '^[^@\s]+@[^:\s]+:') {
+        $Repository = Expand-TriHomePath $Repository
+    }
     $cloneSource = $Repository
     $pullRequest = $null
     $prDefaultName = $null
@@ -194,8 +197,18 @@ function New-TriClone {
     [void][IO.Directory]::CreateDirectory($Root)
     Invoke-TriGit -Arguments @('clone', '--', $cloneSource, $destination)
     if ($pullRequest) {
-        Invoke-TriGit -Arguments @('-C', $destination, 'fetch', 'origin', "refs/pull/$pullRequest/head")
-        Invoke-TriGit -Arguments @('-C', $destination, 'checkout', '--detach', 'FETCH_HEAD')
+        try {
+            Invoke-TriGit -Arguments @('-C', $destination, 'fetch', 'origin', "refs/pull/$pullRequest/head")
+            Invoke-TriGit -Arguments @('-C', $destination, 'checkout', '--detach', 'FETCH_HEAD')
+        } catch {
+            if ([IO.Directory]::Exists($destination)) {
+                try {
+                    Initialize-TriEngine
+                    [TriV2.Engine]::DeleteDirectorySafe($destination)
+                } catch {}
+            }
+            throw
+        }
     }
     return Get-Item -LiteralPath $destination -Force
 }
@@ -203,7 +216,10 @@ function New-TriClone {
 function New-TriWorktree {
     param([string]$Repository, [string]$Name, [string]$Root)
     if ([string]::IsNullOrWhiteSpace($Repository)) { $Repository = '.' }
-    $sourcePath = (Resolve-Path -LiteralPath $Repository -ErrorAction Stop).ProviderPath
+    $Repository = Expand-TriHomePath $Repository
+    $resolved = Resolve-Path -LiteralPath $Repository -ErrorAction Stop
+    if ($resolved.Provider.Name -ne 'FileSystem') { throw 'The worktree source must be a filesystem directory.' }
+    $sourcePath = $resolved.ProviderPath
     if (-not [IO.Directory]::Exists($sourcePath)) { throw 'The worktree source must be a directory.' }
     if ([string]::IsNullOrWhiteSpace($Name)) {
         $derivedName = ''

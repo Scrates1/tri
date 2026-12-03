@@ -279,16 +279,29 @@ namespace TriV2
                 return false;
             }
 
-            string name;
-            if (!ValidateName(candidate, false, out name, out error))
+            string[] rawSegments = candidate.Split(new char[] { '\\', '/' });
+            string[] normalizedSegments = new string[rawSegments.Length];
+            for (int i = 0; i < rawSegments.Length; i++)
             {
-                return false;
+                if (rawSegments[i].Length == 0)
+                {
+                    error = "Path cannot contain empty segments or trailing slashes.";
+                    return false;
+                }
+                string normSeg;
+                if (!ValidateName(rawSegments[i], false, out normSeg, out error))
+                {
+                    return false;
+                }
+                if (normSeg.Length > 120)
+                {
+                    error = "Name is too long (max 120 characters).";
+                    return false;
+                }
+                normalizedSegments[i] = normSeg;
             }
-            if (name.Length > 120)
-            {
-                error = "Name is too long (max 120 characters).";
-                return false;
-            }
+            string relativeTarget = String.Join("\\", normalizedSegments);
+
             if (String.IsNullOrWhiteSpace(graduateRoot))
             {
                 error = "Graduate destination root is not set.";
@@ -305,15 +318,41 @@ namespace TriV2
                 return false;
             }
 
+            string fullGradRoot;
             string destPath;
             try
             {
-                destPath = Path.GetFullPath(Path.Combine(expandedGradRoot, name));
+                fullGradRoot = FileSystem.TrimTrailingSeparators(Path.GetFullPath(expandedGradRoot));
+                destPath = Path.GetFullPath(Path.Combine(fullGradRoot, relativeTarget));
             }
             catch (Exception)
             {
                 error = "Destination path is invalid.";
                 return false;
+            }
+
+            string gradRootPrefix = fullGradRoot.EndsWith("\\", StringComparison.Ordinal)
+                ? fullGradRoot
+                : fullGradRoot + "\\";
+            string destNorm = FileSystem.TrimTrailingSeparators(destPath);
+            if (!destNorm.StartsWith(gradRootPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                error = "Destination must stay inside the graduate root.";
+                return false;
+            }
+
+            if (normalizedSegments.Length > 1)
+            {
+                string walk = fullGradRoot;
+                for (int i = 0; i < normalizedSegments.Length - 1; i++)
+                {
+                    walk = Path.Combine(walk, normalizedSegments[i]);
+                    if (File.Exists(walk))
+                    {
+                        error = "Destination parent path is a file.";
+                        return false;
+                    }
+                }
             }
 
             if (!CheckNotSameOrInsideSource(destPath, sourcePath, out error))
@@ -327,7 +366,7 @@ namespace TriV2
                 return false;
             }
 
-            resolved = name;
+            resolved = relativeTarget;
             return true;
         }
 

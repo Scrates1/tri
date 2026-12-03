@@ -39,7 +39,7 @@
 | **启动方式** | 轻量 Ruby / 原生命令行启动 | 按运行时预编译 C# DLL（冷启动 **117–184 ms**，同终端后续调用 **~0 ms**） |
 | **近期访问记录** | 直接利用目录 `mtime`（零额外状态文件） | 独立 `.tri.json`（独占锁 + 原子替换 + 单次扫描陈旧记录清理），不改动项目目录原始时间戳 |
 | **模糊匹配思路** | 轻巧直观的子序列与近期加权打分（也是我们的灵感来源） | 改用非贪心 DP 最优匹配，避免长目录名搜后缀关键词被前面零散字符截胡（5,000 目录端到端 **13–17 ms**） |
-| **输入与显示细节** | 贴合 POSIX 终端体验 | 补充了东亚宽字符（中文/Emoji）列对齐、字素簇行内光标编辑（`←/→`、`Home/End`、`Delete`、按段回删 `Ctrl-W`）与 Windows `AltGr` 键盘支持 |
+| **输入与显示细节** | 贴合 POSIX 终端体验 | 补充了东亚宽字符（中文/Emoji）列对齐、字素簇行内光标编辑（`←/→`、`Ctrl-←/→`、`Home/End`、`Delete`、按段回删 `Ctrl-W` / `Ctrl-Backspace`）与 Windows `AltGr` 键盘支持 |
 | **Windows 与 Git 安全** | 遵循 POSIX 文件操作习惯 | 迭代式嵌套 Junction/重解析点安全删除、跨盘符安全迁移、`[wt]` worktree 标记，以及 Worktree 删除自动 `prune` 与重命名/毕业链接保活 |
 | **范围取舍与扩展** | 原版支持 tmux 等终端复用器标签页重命名等能力 | 未移植终端复用器标签页重命名；额外提供了 `tri list` PowerShell 对象管道、无歧义 slug/模糊命令解析与 `-NonInteractive` 自动化脚本模式 |
 
@@ -67,7 +67,7 @@ tri help
 > ```
 
 `install.ps1` 会做什么（以及**不会**做什么）：
-- 将 `Tri`（`1.3.0`）安装到当前用户“文档”目录下的模块路径：`Documents\PowerShell\Modules\Tri\1.3.0` 与 `Documents\WindowsPowerShell\Modules\Tri\1.3.0`。
+- 将 `Tri`（`1.3.1`）安装到当前用户“文档”目录下的模块路径：`Documents\PowerShell\Modules\Tri\1.3.1` 与 `Documents\WindowsPowerShell\Modules\Tri\1.3.1`。
 - 自动为本机可用的 PowerShell 7（`pwsh`）和 Windows PowerShell 5.1（`powershell`）各自预编译对应运行时的引擎 DLL。
 - **不修改** `$PROFILE`、`PATH`、`ExecutionPolicy` 或 Git 配置，**不需要管理员权限**；新开 PowerShell 窗口自动发现 `tri`（并自动启用原生 Tab 补全）。
 
@@ -89,13 +89,13 @@ Import-Module .\Tri\Tri.psd1
 ### 第一次使用
 
 ```powershell
-tri new api gateway bench     # 创建 C:\Users\you\src\tries\2026-12-02-api-gateway-bench 并进入
-tri                           # 打开交互式模糊选择界面（空目录时显示引导提示）
-tri api                       # 带着 "api" 查询词打开选择界面
-tri .                         # Git 仓库内：创建 detached worktree；非 Git 目录：创建普通实验目录
-tri mv api-bench v2           # 自动按无歧义 slug/模糊名解析 —— 无需手敲 YYYY-MM-DD-
-tri grad api-gateway-bench    # “毕业”移出至正式项目根目录并自动进入
-tri rm api-bench              # 交互式 [y/N] 确认后删除（脚本中使用 -Force）
+tri                           # 打开交互式模糊选择界面（~/src/tries 为空时显示引导提示）
+tri new api gateway bench     # 创建 C:\Users\you\src\tries\2026-12-03-api-gateway-bench 并进入
+tri api                       # 从任意位置快速模糊跳回（预填 "api" 过滤）
+tri mv api-bench api-v2       # 自动按无歧义 slug/模糊名重命名 —— 无需手敲 YYYY-MM-DD-
+tri grad api-v2               # “毕业”移出 TRI_PATH 至 D:\projects\api-v2（或父目录）并进入
+tri new throwaway             # 随手新建一个临时草稿目录
+tri rm throwaway              # 交互式 [y/N] 确认后删除（脚本中使用 -Force）
 ```
 
 ---
@@ -129,20 +129,21 @@ flowchart LR
 | **列表导航** | `↑` / `↓`、`Ctrl-P` / `Ctrl-N`、`Ctrl-K` / `Ctrl-J` | 上下移动选中项 |
 | | `PageUp` / `PageDown` | 向上 / 向下翻页 |
 | **行内光标编辑** *（搜索 / 重命名 / 毕业均可用）* | `←` / `→` | 按字素簇左右移动光标 |
+| | `Ctrl-←` / `Ctrl-→` | 按词/分段左右跳转光标 *（遇到 `-`、`_`、`\`、`/` 或空白即停）* |
 | | `Home` / `Ctrl-A` · `End` / `Ctrl-E` | 跳转至行首 / 行尾 |
 | | `Backspace` / `Delete` | 删除光标前 / 光标处字符 |
-| | `Ctrl-W` | 按段向后删除 *（遇到 `-`、`_`、`\`、`/` 或空白即停）* |
+| | `Ctrl-W` / `Ctrl-Backspace` | 按段向后删除 *（遇到 `-`、`_`、`\`、`/` 或空白即停）* |
 | | `Ctrl-U` | 清空整行输入 |
 | **项目操作** | `Enter` | 进入选中目录、执行 `+ Create`，或在存在删除标记时打开删除确认提示（按 `y` 确认） |
 | | `Ctrl-R` | 行内重命名选中项目 *（预填去日期 slug 并实时预览 `-> YYYY-MM-DD-<slug>`；未显式改写日期时保留原前缀）* |
-| | `Ctrl-G` | 行内毕业移出选中项目 *（默认去掉日期前缀；支持相对名称或绝对/`~` 路径；原地刷新选择器并保持光标/滚动且不切换目录，而命令行 `tri graduate` 会自动进入毕业后的目录）* |
+| | `Ctrl-G` | 行内毕业移出选中项目 *（默认去掉日期前缀；支持相对名称、相对子目录如 `work/api-v2` 或绝对/`~` 路径；原地刷新选择器并保持光标/滚动且不切换目录，而命令行 `tri graduate` 会自动进入毕业后的目录）* |
 | | `Ctrl-D` | 切换选中项的红色 `[x]` 删除标记 *（标记时自动下移光标便于连续多选，取消标记时保持不动）* |
 | | `Esc` | 取消子模式提示 → 清空删除标记 → 退出选择器且不切换目录 |
 | | `Ctrl-C` | 取消当前子提示或立即退出选择器 |
 
 **TUI 视觉反馈：**
 - Git 关联工作树在列表中显示轻量的 `[wt]` 标记。
-- 状态栏采用语义化配色（绿色成功、红色错误、黄色警告/删除），当实验目录为空时展示友好的首次使用引导提示。
+- 状态栏采用语义化配色（绿色成功、黄色警告/删除、红色错误），当实验目录为空时展示友好的首次使用引导提示（`No experiments yet -- type a name to create YYYY-MM-DD-<name>`）。
 
 ---
 
@@ -160,13 +161,13 @@ flowchart LR
 | `tri list [query]` | — | 输出按相关度排序的 `[pscustomobject]` 对象，供 PowerShell 管道处理 |
 | `tri rename <old> <new>` | `tri mv` | 重命名项目 *（支持按无歧义 slug/模糊名解析 `<old>`，支持未加引号的多词 `<new>`）*，保留原日期前缀，支持仅改大小写重命名及 Git worktree 链接维护 |
 | `tri delete <name> [-Force]` | `tri rm` | 安全删除项目目录 *（支持按无歧义 slug/模糊名解析 `<name>`）*；交互终端下弹出 `[y/N]` 确认，非交互脚本需传 `-Force`，输出 `Deleted <path>` 并自动对主仓库执行 `git worktree prune` |
-| `tri graduate <name> [target]` | `tri grad` | 将实验目录 *（支持按无歧义 slug/模糊名解析 `<name>`，支持未加引号的多词 `[target]` 或绝对路径）* 移出至毕业根目录，默认去日期前缀并进入 |
+| `tri graduate <name> [target]` | `tri grad` | 将实验目录 *（支持按无歧义 slug/模糊名解析 `<name>`，支持相对名称、相对子目录如 `work/api-v2`、未加引号的多词 `[target]` 或绝对/`~` 路径）* 移出至毕业根目录，默认去日期前缀并进入 |
 | `tri migrate <dir> [name]` | — | 将外部已有目录按原 `LastWriteTime` 修改日期移入实验目录并进入 |
 | `tri root` | — | 输出当前生效的实验根目录路径 |
 | `tri help` | `--help`、`-h` | 显示内置帮助信息 |
-| `tri version` | `--version` | 显示当前版本号（`tri 1.3.0`） |
+| `tri version` | `--version` | 显示当前版本号（`tri 1.3.1`） |
 
-> **以 `-` 开头、与子命令同名或使用 `--` 时的参数顺序：** PowerShell 在传参前会吃掉未加引号的 `--`，因此传入短横线开头的名称可使用 `tri new -- -demo`（创建 `2026-12-02--demo`），而要按字面量搜索子命令同名词（如 `"list"`），请使用 `tri '--' list`（或 `tri -- -- list`）。注意：命名参数（`-Path`、`-NonInteractive`、`-Force`）必须写在未加引号的 `--` *之前*（否则 PowerShell 会将其当作普通位置文本），或者直接使用带引号的写法 `tri '--' list -NonInteractive`。
+> **以 `-` 开头、与子命令同名或使用 `--` 时的参数顺序：** PowerShell 在传参前会吃掉未加引号的 `--`，因此传入短横线开头的名称可使用 `tri new -- -demo`（创建 `2026-12-03--demo`），而要按字面量搜索子命令同名词（如 `"list"`），请使用 `tri '--' list`（或 `tri -- -- list`）。注意：命名参数（`-Path`、`-NonInteractive`、`-Force`）必须写在未加引号的 `--` *之前*（否则 PowerShell 会将其当作普通位置文本），或者直接使用带引号的写法 `tri '--' list -NonInteractive`。
 
 ### 原生 Tab 补全
 
@@ -214,9 +215,10 @@ tri . experiment                                   # 在 Git 仓库内：以自�
 $env:TRI_PATH = 'D:\experiments'
 $env:TRI_GRADUATE_PATH = 'D:\projects'
 
-# 单次命令临时覆盖
+# 单次命令临时覆盖与相对子目录毕业
 tri -Path 'D:\experiments'
 tri graduate api-gateway-bench -Destination 'D:\projects'
+tri grad api-v2 work/api-v2
 tri graduate api-gateway-bench 'D:\projects\api-gateway'
 
 # 永久写入当前用户环境变量（重新打开 PowerShell 后生效）
@@ -238,15 +240,18 @@ tri list api | Select-Object Name, Score, LastUsed | Format-Table -AutoSize
 tri cd api-gateway-bench -NonInteractive
 tri rm api-gateway-bench -Force
 
-# 导出的标准 PowerShell 函数
-New-TriProject    -Name 'demo' -Path 'D:\experiments'              # 返回 DirectoryInfo，不切换当前目录
-Get-TriProject    -Query 'demo' -Path 'D:\experiments'
-Enter-TriProject  -Name 'demo' -Path 'D:\experiments'
-Rename-TriProject -Name 'demo' -NewName 'demo-v2' -Path 'D:\experiments'
-Move-TriProject   -Name 'demo-v2' -Destination 'D:\projects' -Path 'D:\experiments'
-Import-TriProject -SourcePath 'D:\old-lab' -Path 'D:\experiments'
-Remove-TriProject -Name 'demo-v2' -Path 'D:\experiments'           # 支持 -WhatIf 与 -Confirm
+# 导出的标准 PowerShell 函数（接收完整精确目录名）
+$p   = New-TriProject    -Name 'demo' -Path 'D:\experiments'                 # 返回 DirectoryInfo，不切换当前目录
+Get-TriProject           -Query 'demo' -Path 'D:\experiments'
+Enter-TriProject         -Name $p.Name -Path 'D:\experiments'
+$r   = Rename-TriProject -Name $p.Name -NewName 'demo-v2' -Path 'D:\experiments'
+Move-TriProject          -Name $r.Name -Destination 'D:\projects' -Path 'D:\experiments'
+Import-TriProject        -SourcePath 'D:\old-lab' -Path 'D:\experiments'
+$tmp = New-TriProject    -Name 'scratch' -Path 'D:\experiments'
+Remove-TriProject        -Name $tmp.Name -Path 'D:\experiments'              # 支持 -WhatIf 与 -Confirm
 ```
+
+> **说明：** 底层 `*-TriProject` 函数要求传入精确的目录全名（如 `$p.Name`，即 `2026-12-03-demo`），而 `tri` 命令行入口在其之上增加了去日期 slug 与无歧义模糊解析。
 
 **无歧义解析规则：** `tri cd <name> -NonInteractive`、`tri delete`、`tri rename` 与 `tri graduate` 共用同一套解析逻辑：优先匹配唯一的完整目录名或去掉日期前缀后的 slug（支持空白归一化为 `-`），其次回退到唯一模糊匹配；若匹配多个或无匹配则抛出明确错误，绝不盲猜。
 
@@ -283,6 +288,7 @@ Remove-TriProject -Name 'demo-v2' -Path 'D:\experiments'           # 支持 -Wha
 - **安全递归删除（`DeleteDirectorySafe`）：** 采用迭代式自底向上栈遍历（避免深层 `node_modules` 触发栈溢出），自动清除 `ReadOnly` 属性，并对根目录及每个嵌套子目录检查 `FileAttributes.ReparsePoint` —— 遇到符号链接或 Junction 时仅移除链接本身，绝不穿透删除目标目录。
 - **跨卷安全移动（`MoveDirectorySafe`）：** 同卷采用原子 `Directory.Move`；跨卷时逐文件复制并显式拒绝包含符号链接/Junction 的目录（出错自动回滚清理半成品目标），确认复制完成后再安全删除源目录。
 - **Windows 命名规则校验：** 拒绝 Windows 保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM1–9`、`LPT1–9`）、非法文件名字符、末尾点号/空格、保留名称 `.tri` / `.tri.*` 以及去日期后超过 120 字符（总长超过 255 字符）的名称；支持 NTFS 上仅修改大小写的两步临时目录安全重命名。
+- **路径长度说明（PS 5.1 与 PS 7）：** Windows PowerShell 5.1 基于 .NET Framework 4.x，在深层目录路径下仍受限于系统 260 字符 `MAX_PATH` 上限；PowerShell 7 在系统启用长路径支持后可原生处理更长路径。
 
 </details>
 

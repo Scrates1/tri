@@ -1912,7 +1912,7 @@
       <section id="benchmarks">
         <div class="container">
           <div class="section-head reveal">
-            <span class="section-kicker" data-i18n="bench_kicker">VERIFIED v1.3.0 BENCHMARKS</span>
+            <span class="section-kicker" data-i18n="bench_kicker">VERIFIED v1.3.1 BENCHMARKS</span>
             <h2 class="section-title" data-i18n="bench_title">Built for raw Windows speed</h2>
             <p class="section-desc" data-i18n="bench_desc">Real numbers measured on Windows with precompiled runtime DLLs installed via .\install.ps1.</p>
           </div>
@@ -1956,7 +1956,7 @@
                 <span class="bar-badge" data-i18n="bar1_badge">4.5× faster</span>
               </div>
               <div class="bar-row">
-                <div class="bar-meta"><span data-i18n="bar1_new">v1.3.0 Precompiled DLL</span><span>184 ms</span></div>
+                <div class="bar-meta"><span data-i18n="bar1_new">v1.3.1 Precompiled DLL</span><span>184 ms</span></div>
                 <div class="bar-track"><div class="bar-fill fast" data-bar-width="22%"></div></div>
               </div>
               <div class="bar-row">
@@ -1971,7 +1971,7 @@
                 <span class="bar-badge" data-i18n="bar2_badge">1.7× faster</span>
               </div>
               <div class="bar-row">
-                <div class="bar-meta"><span data-i18n="bar2_new">v1.3.0 Precompiled netfx4 DLL</span><span>117 ms</span></div>
+                <div class="bar-meta"><span data-i18n="bar2_new">v1.3.1 Precompiled netfx4 DLL</span><span>117 ms</span></div>
                 <div class="bar-track"><div class="bar-fill fast" data-bar-width="57%"></div></div>
               </div>
               <div class="bar-row">
@@ -2040,7 +2040,7 @@
           <a href="#" class="brand">
             <span class="brand-icon">&gt;_</span>
             <span>tri</span>
-            <span class="brand-sub">v1.3.0 · MIT</span>
+            <span class="brand-sub">v1.3.1 · MIT</span>
           </a>
           <div class="footer-credit">
             <span data-i18n="footer_credit_pre">Heartfelt thanks to Tobias Lütke's </span><a href="https://github.com/tobi/try" target="_blank" rel="noopener noreferrer">tobi/try</a><span data-i18n="footer_credit_post"> — an independent Windows/PowerShell tribute port.</span>
@@ -2049,7 +2049,7 @@
 
         <div class="footer-links">
           <a href="https://github.com/Scrates1/tri" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/Scrates1/tri/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot_releases">Releases (v1.3.0)</a>
+          <a href="https://github.com/Scrates1/tri/releases" target="_blank" rel="noopener noreferrer" data-i18n="foot_releases">Releases (v1.3.1)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/README.md" target="_blank" rel="noopener noreferrer">README (EN)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer">README (中文)</a>
           <a href="https://github.com/Scrates1/tri/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
@@ -2116,7 +2116,7 @@
           copied: 'Copied! ✓',
           hardcore_title: 'Hardcore Mode',
           hardcore_desc: 'When three letters is still too many — optional one-liner for your own $PROFILE (tri itself never edits it).',
-          bench_kicker: 'VERIFIED v1.3.0 BENCHMARKS',
+          bench_kicker: 'VERIFIED v1.3.1 BENCHMARKS',
           bench_title: 'Built for raw Windows speed',
           bench_desc: 'Real numbers measured on Windows with precompiled runtime DLLs installed via .\\install.ps1.',
           b1_label: 'PS 5.1 Cold Start',
@@ -2131,11 +2131,11 @@
           b5_sub: 'No Ruby, no WSL, no .NET SDK, no $PROFILE edits',
           bar1_title: 'PowerShell 7.6 Cold Start (Lower is better)',
           bar1_badge: '4.5× faster',
-          bar1_new: 'v1.3.0 Precompiled DLL',
+          bar1_new: 'v1.3.1 Precompiled DLL',
           bar1_old: 'Runtime Add-Type (Before)',
           bar2_title: 'Windows PowerShell 5.1 Cold Start',
           bar2_badge: '1.7× faster',
-          bar2_new: 'v1.3.0 Precompiled netfx4 DLL',
+          bar2_new: 'v1.3.1 Precompiled netfx4 DLL',
           bar2_old: 'Runtime Add-Type (Before)',
           feat_kicker: 'ADAPTED FOR WINDOWS',
           feat_title: 'Thoughtful Windows & PowerShell adaptations',
@@ -2152,14 +2152,16 @@
           f5_desc: 'Iterative bottom-up deletion unlinks nested symlinks/junctions without touching targets. Cross-volume moves copy safely with rollback and -LiteralPath everywhere.',
           f6_title: 'Native PowerShell Object Pipeline',
           f6_desc: 'tri list streams typed [pscustomobject] items (Name, Path, LastUsed, Score) alongside idiomatic cmdlets, native Tab completion, and Remove-TriProject -WhatIf.',
-          foot_releases: 'Releases (v1.3.0)',
+          foot_releases: 'Releases (v1.3.1)',
           footer_credit_pre: 'Heartfelt thanks to Tobias Lütke\'s ',
           footer_credit_post: ' — an independent Windows/PowerShell tribute port.',
           tui_click_hint: 'Click terminal to take control & type',
           tui_interactive_hint: 'Interactive · Type to filter',
           tui_reopen: 'Run tri again ↵',
-          shell_hint: 'Try: tri, tri new <name>, tri mv, tri grad, tri rm, tri root, tri ., or tri list',
-          empty_list: 'No experiments yet — type a name and press Enter to create one, or click Reset Demo.'
+          shell_hint: 'Try: tri, tri cd, tri new <name>, tri mv, tri grad, tri rm, tri root, tri ., or tri list',
+          empty_list_create: 'No experiments yet -- type a name to create YYYY-MM-DD-<name>',
+          empty_list_cd: 'No experiments yet -- use tri new <name> to create one',
+          empty_no_match: 'No matching projects -- Ctrl-U to clear, or Esc to exit'
         },
         zh: {
           nav_demo: '在线体验',
@@ -2210,7 +2212,7 @@
           copied: '已复制 ✓',
           hardcore_title: '极客速键模式',
           hardcore_desc: '如果觉得敲三个字母还是太长 —— 可自行在 $PROFILE 中加一行别名（tri 本身绝不修改你的配置）。',
-          bench_kicker: 'v1.3.0 真实性能基准',
+          bench_kicker: 'v1.3.1 真实性能基准',
           bench_title: '为原生 Windows 速度而生',
           bench_desc: '以下数据均为 Windows 实机通过 .\\install.ps1 预编译 DLL 后的真实测得结果。',
           b1_label: 'PS 5.1 冷启动',
@@ -2225,11 +2227,11 @@
           b5_sub: '无需 Ruby、WSL、.NET SDK，零 $PROFILE 注入',
           bar1_title: 'PowerShell 7.6 冷启动耗时（越短越快）',
           bar1_badge: '快 4.5 倍',
-          bar1_new: 'v1.3.0 预编译 DLL',
+          bar1_new: 'v1.3.1 预编译 DLL',
           bar1_old: '优化前运行时 Add-Type',
           bar2_title: 'Windows PowerShell 5.1 冷启动耗时',
           bar2_badge: '快 1.7 倍',
-          bar2_new: 'v1.3.0 预编译 netfx4 DLL',
+          bar2_new: 'v1.3.1 预编译 netfx4 DLL',
           bar2_old: '优化前运行时 Add-Type',
           feat_kicker: '面向 WINDOWS 的本地化适配',
           feat_title: '围绕 Windows 与 PowerShell 的实用细节',
@@ -2246,14 +2248,16 @@
           f5_desc: '迭代式自底向上清理，遇到符号链接/Junction 仅解链绝不误删目标；跨盘符迁移自动逐文件复制并支持失败回滚。',
           f6_title: '原生 PowerShell 对象管道',
           f6_desc: 'tri list 输出结构化 [pscustomobject]（Name、Path、LastUsed、Score），支持原生 Tab 补全及 New-TriProject / Remove-TriProject -WhatIf。',
-          foot_releases: '发布版本 (v1.3.0)',
+          foot_releases: '发布版本 (v1.3.1)',
           footer_credit_pre: '衷心感谢 Tobias Lütke 创作的 ',
           footer_credit_post: ' —— 本项目为独立的 Windows / PowerShell 致敬实现。',
           tui_click_hint: '点击终端接管并开始输入',
           tui_interactive_hint: '交互中 · 输入关键词过滤',
           tui_reopen: '再次运行 tri ↵',
-          shell_hint: '试试：tri、tri new <名称>、tri mv、tri grad、tri rm、tri root、tri . 或 tri list',
-          empty_list: '当前还没有实验目录 —— 输入名称并按回车创建，或点击“重置演示”。'
+          shell_hint: '试试：tri、tri cd、tri new <名称>、tri mv、tri grad、tri rm、tri root、tri . 或 tri list',
+          empty_list_create: '当前还没有实验目录 -- 输入名称即可创建 YYYY-MM-DD-<name>',
+          empty_list_cd: '当前还没有实验目录 -- 请使用 tri new <name> 创建',
+          empty_no_match: '没有匹配的项目 -- 按 Ctrl-U 清空查询，或按 Esc 退出'
         }
       };
 
@@ -2385,7 +2389,7 @@
         return /\s/.test(ch) || ch === '-' || ch === '_' || ch === '\\' || ch === '/';
       }
 
-      /* Segment-aware Ctrl-W matching v1.3.0 LineBuffer (stops on -, _, \, /, and spaces) */
+      /* Segment-aware Ctrl-W / Ctrl-Backspace matching v1.3.1 LineBuffer (stops on -, _, \, /, and spaces) */
       function bufDeleteWord(buf) {
         if (buf.cursor <= 0) return;
         let idx = buf.cursor;
@@ -2395,10 +2399,26 @@
         buf.cursor = idx;
       }
 
+      function bufMoveWordLeft(buf) {
+        let idx = buf.cursor;
+        while (idx > 0 && isSegmentSeparator(buf.chars[idx - 1])) idx--;
+        while (idx > 0 && !isSegmentSeparator(buf.chars[idx - 1])) idx--;
+        buf.cursor = idx;
+      }
+
+      function bufMoveWordRight(buf) {
+        let idx = buf.cursor;
+        const len = buf.chars.length;
+        while (idx < len && isSegmentSeparator(buf.chars[idx])) idx++;
+        while (idx < len && !isSegmentSeparator(buf.chars[idx])) idx++;
+        buf.cursor = idx;
+      }
+
       const state = {
         items: createInitialItems(),
         view: 'picker',           // 'picker' | 'shell'
         mode: 'browse',           // 'browse' | 'rename' | 'graduate' | 'confirmDelete'
+        allowCreate: true,
         queryBuf: makeBuffer(''),
         subBuf: makeBuffer(''),
         shellBuf: makeBuffer(''),
@@ -2431,7 +2451,7 @@
         const now = Date.now();
         const q = bufText(state.queryBuf);
         const matches = rankItems(state.items, q, now);
-        const createName = computeCreateName(q, state.items, getTodayPrefix());
+        const createName = state.allowCreate ? computeCreateName(q, state.items, getTodayPrefix()) : null;
         const showCreate = createName !== null;
         const totalRows = matches.length + (showCreate ? 1 : 0);
         if (state.selectedIndex >= totalRows) state.selectedIndex = Math.max(0, totalRows - 1);
@@ -2542,7 +2562,7 @@
 
         /* Header */
         const header = el('div', 'tui-header');
-        header.appendChild(el('span', null, '  tri  /  WINDOWS'));
+        header.appendChild(el('span', null, state.allowCreate ? '  tri  /  WINDOWS' : '  tri  /  WINDOWS  [cd]'));
         header.appendChild(el('span', 'tui-hint-chip', state.autoDemo ? t('tui_click_hint') : t('tui_interactive_hint')));
         wtContent.appendChild(header);
 
@@ -2558,11 +2578,11 @@
         } else if (state.mode === 'graduate' && state.actionTarget) {
           queryLine.appendChild(el('span', 'tui-prompt-grad', '  Graduate: '));
           queryLine.appendChild(renderCursorBuffer(state.subBuf));
-          const slug = sanitizeSlug(bufText(state.subBuf)) || stripDatePrefix(state.actionTarget.name);
-          queryLine.appendChild(el('span', 'tui-sub-preview', ' -> ' + GRAD_ROOT + '\\' + slug));
+          const previewDest = resolveSimulatorGraduateDest(bufText(state.subBuf), stripDatePrefix(state.actionTarget.name));
+          queryLine.appendChild(el('span', 'tui-sub-preview', ' -> ' + previewDest));
         } else if (state.mode === 'confirmDelete') {
           const count = state.markedNames.size;
-          queryLine.appendChild(el('span', 'tui-prompt-del', '  Delete ' + count + ' marked ' + (count === 1 ? 'directory' : 'directories') + '? Press [y] to confirm, [Esc] to cancel'));
+          queryLine.appendChild(el('span', 'tui-prompt-del', '  Delete ' + count + ' marked ' + (count === 1 ? 'directory' : 'directories') + '? Press [y] to confirm, any other key to cancel'));
         } else {
           queryLine.appendChild(el('span', 'tui-prompt-arrow', '  > '));
           queryLine.appendChild(renderCursorBuffer(state.queryBuf));
@@ -2576,7 +2596,10 @@
         const visibleMatches = view.matches.slice(startIdx, startIdx + maxVisible);
 
         if (view.matches.length === 0 && !view.showCreate) {
-          listEl.appendChild(el('div', 'tui-empty', t('empty_list')));
+          const emptyMsg = hasQuery
+            ? t('empty_no_match')
+            : (state.allowCreate ? t('empty_list_create') : t('empty_list_cd'));
+          listEl.appendChild(el('div', 'tui-empty', emptyMsg));
         }
 
         for (let i = 0; i < visibleMatches.length; i++) {
@@ -2587,9 +2610,8 @@
 
           const row = el('div', 'tui-row' + (isSel ? ' is-selected' : ''));
           row.addEventListener('click', function () {
-            const wasAuto = state.autoDemo;
             takeControl();
-            if (wasAuto || state.mode !== 'browse') return;
+            if (state.mode !== 'browse') return;
             if (state.selectedIndex === absIdx) {
               activateSelection();
             } else {
@@ -2623,9 +2645,8 @@
             const isSel = state.selectedIndex === createIdx;
             const cRow = el('div', 'tui-row tui-row-create' + (isSel ? ' is-selected' : ''));
             cRow.addEventListener('click', function () {
-              const wasAuto = state.autoDemo;
               takeControl();
-              if (wasAuto || state.mode !== 'browse') return;
+              if (state.mode !== 'browse') return;
               state.selectedIndex = createIdx;
               activateSelection();
             });
@@ -2646,7 +2667,7 @@
 
         let statusText = view.matches.length + (view.matches.length === 1 ? ' match' : ' matches');
         if (state.mode === 'confirmDelete') {
-          statusText = 'Confirm batch delete   |   y confirm · n/Esc cancel';
+          statusText = 'Confirm batch delete   |   y confirm · any other key cancels';
         } else if (state.mode === 'rename') {
           statusText = 'Rename mode   |   Enter apply · Esc cancel';
         } else if (state.mode === 'graduate') {
@@ -2676,21 +2697,24 @@
         if (!clean) return oldName;
         if (hasDatePrefix(clean)) return clean;
         if (hasDatePrefix(oldName)) return oldName.slice(0, 11) + clean;
-        return clean;
+        return getTodayPrefix() + clean;
       }
 
-      /* Mirrors v1.3.0 unambiguous resolution: exact full name -> exact slug -> unique fuzzy match */
+      /* Mirrors v1.3.1 unambiguous resolution: exact full name -> exact slug -> unique fuzzy match */
       function resolveSingleProject(query) {
         const norm = (query || '').trim().toLowerCase().replace(/\s+/g, '-');
         if (!norm) return { error: 'Specify a project name or slug.' };
 
         const exactFull = state.items.filter(function (it) {
-          return it.name.toLowerCase() === norm;
+          return it.name.trim().toLowerCase().replace(/\s+/g, '-') === norm;
         });
         if (exactFull.length === 1) return { item: exactFull[0] };
+        if (exactFull.length > 1) {
+          return { error: 'Ambiguous match for "' + query + '" (' + exactFull.length + ' matches): ' + exactFull.slice(0, 3).map(function (it) { return it.name; }).join(', ') };
+        }
 
         const exactSlug = state.items.filter(function (it) {
-          return stripDatePrefix(it.name).toLowerCase() === norm;
+          return stripDatePrefix(it.name).trim().toLowerCase().replace(/\s+/g, '-') === norm;
         });
         if (exactSlug.length === 1) return { item: exactSlug[0] };
         if (exactSlug.length > 1) {
@@ -2703,9 +2727,10 @@
         return { error: 'Ambiguous match for "' + query + '" (' + ranked.length + ' matches): ' + ranked.slice(0, 3).map(function (m) { return m.item.name; }).join(', ') };
       }
 
-      function openPicker(initialQuery) {
+      function openPicker(initialQuery, allowCreate) {
         state.view = 'picker';
         state.mode = 'browse';
+        state.allowCreate = allowCreate !== false;
         state.actionTarget = null;
         state.pendingShellDelete = null;
         state.markedNames.clear();
@@ -2759,13 +2784,16 @@
         renderTerminal();
       }
 
-      function validateSimulatorName(name) {
-        if (!name || name === '.' || name === '..') return 'Name cannot be empty, "." or "..".';
-        if (isBareDatePrefix(name)) return 'Provide a name after the date prefix.';
-        const slug = stripDatePrefix(name);
-        if (!slug || slug.length > 120 || name.length > 255) return 'Name is too long (max 120 characters).';
-        if (isReservedDeviceName(name) || isReservedDeviceName(slug)) return 'Reserved Windows device name is not allowed.';
-        if (isReservedMetadataName(name)) return 'Name ".tri" / ".tri.*" is reserved for tri metadata.';
+      function validateSimulatorName(rawName) {
+        const candidate = String(rawName || '').trim().replace(/\s+/g, '-');
+        if (!candidate || candidate === '.' || candidate === '..') return 'Name cannot be empty, "." or "..".';
+        if (/[<>:"/\\|?*\x00-\x1f]/.test(candidate)) return 'Name contains invalid Windows filename characters.';
+        if (candidate.endsWith('.')) return 'Name cannot end with "." or space.';
+        if (isBareDatePrefix(candidate)) return 'Provide a name after the date prefix.';
+        const slug = stripDatePrefix(candidate);
+        if (!slug || slug.length > 120 || candidate.length > 255) return 'Name is too long (max 120 characters).';
+        if (isReservedDeviceName(candidate) || isReservedDeviceName(slug)) return 'Reserved Windows device name is not allowed.';
+        if (isReservedMetadataName(candidate) || isReservedMetadataName(slug)) return 'Name ".tri" / ".tri.*" is reserved for tri metadata.';
         return null;
       }
 
@@ -2778,6 +2806,10 @@
         if (/^~[\\/]/.test(trimmed)) {
           return 'C:\\Users\\you\\' + trimmed.slice(2).replace(/\//g, '\\').replace(/\\+$/, '');
         }
+        if (trimmed.indexOf('/') >= 0 || trimmed.indexOf('\\') >= 0) {
+          const segs = trimmed.split(/[\\/]+/).map(function (s) { return sanitizeSlug(s); }).filter(function (s) { return s && s !== '.' && s !== '..'; });
+          if (segs.length > 0) return GRAD_ROOT + '\\' + segs.join('\\');
+        }
         const slug = sanitizeSlug(trimmed) || fallbackSlug;
         return GRAD_ROOT + '\\' + slug;
       }
@@ -2785,13 +2817,14 @@
       function commitRename() {
         if (!state.actionTarget) return;
         const oldName = state.actionTarget.name;
-        const cleanInput = sanitizeSlug(bufText(state.subBuf));
-        if (!cleanInput || isBareDatePrefix(cleanInput)) {
-          setToast(isBareDatePrefix(cleanInput) ? 'Provide a name after the date prefix' : 'Name cannot be empty', 'warn');
+        const rawInput = bufText(state.subBuf).trim().replace(/\s+/g, '-');
+        const rawErr = validateSimulatorName(rawInput);
+        if (rawErr) {
+          setToast(rawErr, 'warn');
           renderTerminal();
           return;
         }
-        const newName = computeRenameName(oldName, cleanInput);
+        const newName = computeRenameName(oldName, rawInput);
         const nameErr = validateSimulatorName(newName);
         if (nameErr) {
           setToast(nameErr, 'warn');
@@ -2878,7 +2911,7 @@
         state.markedNames.clear();
         state.mode = 'browse';
         const pruneSuffix = prunedWorktrees > 0 ? ' (pruned ' + prunedWorktrees + ' worktree)' : '';
-        setToast('Deleted ' + count + ' ' + (count === 1 ? 'dir' : 'dirs') + pruneSuffix, 'danger');
+        setToast('Deleted ' + count + ' ' + (count === 1 ? 'dir' : 'dirs') + pruneSuffix, 'warn');
         renderTerminal();
       }
 
@@ -2929,16 +2962,16 @@
             if (parts.length < 3) {
               state.shellHistory.push({ type: 'dim', text: 'Usage: tri new <name>' });
             } else {
-              const slug = sanitizeSlug(parts.slice(2).join('-'));
-              if (!slug || isBareDatePrefix(slug)) {
-                state.shellHistory.push({ type: 'dim', text: 'Provide a valid project name after the date prefix.' });
+              const rawName = parts.slice(2).join(' ').trim();
+              const nameErr = validateSimulatorName(rawName);
+              if (nameErr) {
+                state.shellHistory.push({ type: 'dim', text: nameErr });
               } else {
-                const name = hasDatePrefix(slug) ? slug : getTodayPrefix() + slug;
+                const normSlug = rawName.replace(/\s+/g, '-');
+                const name = hasDatePrefix(normSlug) ? normSlug : getTodayPrefix() + normSlug;
                 const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
                 if (existing) {
-                  existing.lastUsedMs = Date.now();
-                  state.cwd = TRIES_ROOT + '\\' + existing.name;
-                  state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+                  state.shellHistory.push({ type: 'dim', text: 'Already exists: ' + existing.name });
                 } else {
                   const newItem = { name: name, lastUsedMs: Date.now(), worktree: false };
                   state.items.unshift(newItem);
@@ -2952,16 +2985,16 @@
           } else if (sub === '.') {
             const customName = parts.slice(2).join(' ').trim();
             const fallbackLeaf = (cwd.split(/[\\/]/).filter(Boolean).pop() || 'repo');
-            const slug = sanitizeSlug(customName || stripDatePrefix(fallbackLeaf));
-            if (!slug || isBareDatePrefix(slug)) {
-              state.shellHistory.push({ type: 'dim', text: 'Provide a valid worktree name.' });
+            const rawName = customName || stripDatePrefix(fallbackLeaf);
+            const nameErr = validateSimulatorName(rawName);
+            if (nameErr) {
+              state.shellHistory.push({ type: 'dim', text: nameErr });
             } else {
-              const name = hasDatePrefix(slug) ? slug : getTodayPrefix() + slug;
+              const normSlug = rawName.replace(/\s+/g, '-');
+              const name = hasDatePrefix(normSlug) ? normSlug : getTodayPrefix() + normSlug;
               const existing = state.items.find(function (it) { return it.name.toLowerCase() === name.toLowerCase(); });
               if (existing) {
-                existing.lastUsedMs = Date.now();
-                state.cwd = TRIES_ROOT + '\\' + existing.name;
-                state.shellHistory.push({ type: 'ok', text: 'Already exists — entered ' + state.cwd });
+                state.shellHistory.push({ type: 'dim', text: 'Already exists: ' + existing.name });
               } else {
                 const newItem = { name: name, lastUsedMs: Date.now(), worktree: true };
                 state.items.unshift(newItem);
@@ -2997,11 +3030,12 @@
               if (res.error) {
                 state.shellHistory.push({ type: 'dim', text: res.error });
               } else {
-                const newSlug = sanitizeSlug(parts.slice(3).join(' '));
-                if (!newSlug || isBareDatePrefix(newSlug)) {
-                  state.shellHistory.push({ type: 'dim', text: 'Provide a valid new name.' });
+                const rawNew = parts.slice(3).join(' ').trim();
+                const rawErr = validateSimulatorName(rawNew);
+                if (rawErr) {
+                  state.shellHistory.push({ type: 'dim', text: rawErr });
                 } else {
-                  const newName = computeRenameName(res.item.name, newSlug);
+                  const newName = computeRenameName(res.item.name, rawNew);
                   const nameErr = validateSimulatorName(newName);
                   const clash = !nameErr && newName.toLowerCase() !== res.item.name.toLowerCase() &&
                     state.items.some(function (it) { return it.name.toLowerCase() === newName.toLowerCase(); });
@@ -3038,7 +3072,7 @@
               }
             }
           } else if (sub === 'cd') {
-            openPicker(parts.slice(2).join(' '));
+            openPicker(parts.slice(2).join(' '), false);
             return;
           } else if (sub === 'list') {
             const q = parts.slice(2).join(' ');
@@ -3047,12 +3081,12 @@
               state.shellHistory.push({ type: 'dim', text: m.item.name.padEnd(32) + ' Score: ' + formatScore(m.score) });
             });
           } else if (sub === 'version' || sub === '--version') {
-            state.shellHistory.push({ type: 'ok', text: 'tri 1.3.0 (Browser Simulator)' });
+            state.shellHistory.push({ type: 'ok', text: 'tri 1.3.1 (Browser Simulator)' });
           } else if (sub === 'help' || sub === '--help' || sub === '-h') {
-            state.shellHistory.push({ type: 'dim', text: 'tri [query] | tri new <name> | tri . [name] | tri list [query] | tri root' });
+            state.shellHistory.push({ type: 'dim', text: 'tri [query] | tri cd [query] | tri new <name> | tri . [name] | tri list [query] | tri root' });
             state.shellHistory.push({ type: 'dim', text: 'tri rename|mv <old> <new> | tri graduate|grad <name> [target] | tri delete|rm <name> [-Force]' });
           } else {
-            openPicker(parts.slice(1).join(' '));
+            openPicker(parts.slice(1).join(' '), true);
             return;
           }
         } else if (cmd === 'clear' || cmd === 'cls') {
@@ -3119,22 +3153,17 @@
 
         const lower = key.toLowerCase();
 
-        /* Confirm Delete Mode — never hijack unrelated browser shortcuts */
+        /* Confirm Delete Mode — ONLY y/Y confirms; Enter/Esc/other keys cancel; never hijack unrelated browser shortcuts */
         if (state.view === 'picker' && state.mode === 'confirmDelete') {
-          if (key === 'Escape' || (ctrl && lower === 'c')) {
+          if (!ctrl && key.length === 1 && lower === 'y') {
+            e.preventDefault();
+            takeControl();
+            commitDelete();
+          } else if (key === 'Enter' || key === 'Escape' || (ctrl && lower === 'c') || (!ctrl && key.length === 1)) {
             e.preventDefault();
             takeControl();
             state.mode = 'browse';
             renderTerminal();
-          } else if (!ctrl && key.length === 1) {
-            e.preventDefault();
-            takeControl();
-            if (lower === 'y') {
-              commitDelete();
-            } else {
-              state.mode = 'browse';
-              renderTerminal();
-            }
           }
           return;
         }
@@ -3158,6 +3187,11 @@
             e.preventDefault();
             takeControl();
             executeShellCommand();
+          } else if (ctrl && key === 'Backspace') {
+            e.preventDefault();
+            takeControl();
+            bufDeleteWord(state.shellBuf);
+            renderTerminal();
           } else if (key === 'Backspace') {
             e.preventDefault();
             takeControl();
@@ -3171,12 +3205,14 @@
           } else if (key === 'ArrowLeft') {
             e.preventDefault();
             takeControl();
-            if (state.shellBuf.cursor > 0) state.shellBuf.cursor--;
+            if (ctrl) bufMoveWordLeft(state.shellBuf);
+            else if (state.shellBuf.cursor > 0) state.shellBuf.cursor--;
             renderTerminal();
           } else if (key === 'ArrowRight') {
             e.preventDefault();
             takeControl();
-            if (state.shellBuf.cursor < state.shellBuf.chars.length) state.shellBuf.cursor++;
+            if (ctrl) bufMoveWordRight(state.shellBuf);
+            else if (state.shellBuf.cursor < state.shellBuf.chars.length) state.shellBuf.cursor++;
             renderTerminal();
           } else if (key === 'Home' || (ctrl && lower === 'a')) {
             e.preventDefault();
@@ -3215,6 +3251,11 @@
             takeControl();
             if (state.mode === 'rename') commitRename();
             else commitGraduate();
+          } else if (ctrl && key === 'Backspace') {
+            e.preventDefault();
+            takeControl();
+            bufDeleteWord(state.subBuf);
+            renderTerminal();
           } else if (key === 'Backspace') {
             e.preventDefault();
             takeControl();
@@ -3228,12 +3269,14 @@
           } else if (key === 'ArrowLeft') {
             e.preventDefault();
             takeControl();
-            if (state.subBuf.cursor > 0) state.subBuf.cursor--;
+            if (ctrl) bufMoveWordLeft(state.subBuf);
+            else if (state.subBuf.cursor > 0) state.subBuf.cursor--;
             renderTerminal();
           } else if (key === 'ArrowRight') {
             e.preventDefault();
             takeControl();
-            if (state.subBuf.cursor < state.subBuf.chars.length) state.subBuf.cursor++;
+            if (ctrl) bufMoveWordRight(state.subBuf);
+            else if (state.subBuf.cursor < state.subBuf.chars.length) state.subBuf.cursor++;
             renderTerminal();
           } else if (key === 'Home' || (ctrl && lower === 'a')) {
             e.preventDefault();
@@ -3266,14 +3309,28 @@
           e.preventDefault();
           takeControl();
           if (view.totalRows > 0) {
-            state.selectedIndex = (state.selectedIndex + 1) % view.totalRows;
+            state.selectedIndex = Math.min(view.totalRows - 1, state.selectedIndex + 1);
             renderTerminal();
           }
         } else if (key === 'ArrowUp' || (ctrl && (lower === 'k' || lower === 'p'))) {
           e.preventDefault();
           takeControl();
           if (view.totalRows > 0) {
-            state.selectedIndex = (state.selectedIndex - 1 + view.totalRows) % view.totalRows;
+            state.selectedIndex = Math.max(0, state.selectedIndex - 1);
+            renderTerminal();
+          }
+        } else if (key === 'PageDown') {
+          e.preventDefault();
+          takeControl();
+          if (view.totalRows > 0) {
+            state.selectedIndex = Math.min(view.totalRows - 1, state.selectedIndex + 7);
+            renderTerminal();
+          }
+        } else if (key === 'PageUp') {
+          e.preventDefault();
+          takeControl();
+          if (view.totalRows > 0) {
+            state.selectedIndex = Math.max(0, state.selectedIndex - 7);
             renderTerminal();
           }
         } else if (key === 'Enter') {
@@ -3304,6 +3361,13 @@
             state.selectedIndex = 0;
             renderTerminal();
           }
+        } else if (ctrl && key === 'Backspace') {
+          e.preventDefault();
+          takeControl();
+          bufDeleteWord(state.queryBuf);
+          state.selectedIndex = 0;
+          setToast(null);
+          renderTerminal();
         } else if (key === 'Backspace') {
           e.preventDefault();
           takeControl();
@@ -3320,12 +3384,14 @@
         } else if (key === 'ArrowLeft') {
           e.preventDefault();
           takeControl();
-          if (state.queryBuf.cursor > 0) state.queryBuf.cursor--;
+          if (ctrl) bufMoveWordLeft(state.queryBuf);
+          else if (state.queryBuf.cursor > 0) state.queryBuf.cursor--;
           renderTerminal();
         } else if (key === 'ArrowRight') {
           e.preventDefault();
           takeControl();
-          if (state.queryBuf.cursor < state.queryBuf.chars.length) state.queryBuf.cursor++;
+          if (ctrl) bufMoveWordRight(state.queryBuf);
+          else if (state.queryBuf.cursor < state.queryBuf.chars.length) state.queryBuf.cursor++;
           renderTerminal();
         } else if (key === 'Home' || (ctrl && lower === 'a')) {
           e.preventDefault();
@@ -3419,17 +3485,19 @@
           const view = getRankedView();
           if (action === 'up') {
             if (state.mode === 'browse' && view.totalRows > 0) {
-              state.selectedIndex = (state.selectedIndex - 1 + view.totalRows) % view.totalRows;
+              state.selectedIndex = Math.max(0, state.selectedIndex - 1);
               renderTerminal();
             }
           } else if (action === 'down') {
             if (state.mode === 'browse' && view.totalRows > 0) {
-              state.selectedIndex = (state.selectedIndex + 1) % view.totalRows;
+              state.selectedIndex = Math.min(view.totalRows - 1, state.selectedIndex + 1);
               renderTerminal();
             }
           } else if (action === 'enter') {
-            if (state.mode === 'confirmDelete') commitDelete();
-            else if (state.mode === 'rename') commitRename();
+            if (state.mode === 'confirmDelete') {
+              state.mode = 'browse';
+              renderTerminal();
+            } else if (state.mode === 'rename') commitRename();
             else if (state.mode === 'graduate') commitGraduate();
             else activateSelection();
           } else if (action === 'rename') {
@@ -3479,6 +3547,7 @@
         state.items = createInitialItems();
         state.cwd = 'C:\\Users\\you';
         state.mode = 'browse';
+        state.allowCreate = true;
         state.actionTarget = null;
         state.pendingShellDelete = null;
         state.markedNames.clear();

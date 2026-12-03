@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-03
+
+### Added
+- **Relative subdirectory graduation**: `tri graduate`/`tri grad` and inline `Ctrl-G` support relative subdirectories under the graduate root (for example, `tri grad api-v2 work/api-v2`).
+- **Extra inline editing shortcuts**: `Ctrl-Backspace` (segment-aware backward delete) and `Ctrl-Left` / `Ctrl-Right` (word/segment cursor navigation) in the TUI and browser playground, plus `PageUp`/`PageDown` navigation in the browser simulator.
+
+### Changed
+- **Aligned empty-state prompts and semantic status colors** across the TUI, documentation, and browser playground (green = success, yellow = warnings/deletes, red = errors).
+- **Updated English & Chinese READMEs** with sequential, copy-paste-ready `Your First Session` examples, accurate `*-TriProject` cmdlet examples using exact directory names (`$p.Name` / `$r.Name`), relative subdirectory graduation, and an explicit Windows PowerShell 5.1 `MAX_PATH` vs. PowerShell 7 long-path note.
+
+### Fixed
+- **Exact `.NET` `OrdinalIgnoreCase` tie-breaking in `docs/ranker.js`**: uppercased UTF-16 code unit comparison so `'a'` (`0x41`) sorts before `'_'` (`0x5F`) on tied score and timestamp, matching `TriV2.Engine.Rank`.
+- **Browser playground `Ctrl-G` live preview**: now resolves full paths (`D:\my-app`), tilde paths (`~/my-app`), and relative subdirectories via `resolveSimulatorGraduateDest` instead of flattening them under `GRAD_ROOT`.
+- **Browser playground `confirmDelete` safety & toast tone**: pressing `Enter` or clicking the bottom `Enter` keycap during delete confirmation now safely cancels (matching `Picker.cs` where only `y`/`Y` confirms), and delete completion uses yellow (`warn`) toast styling.
+- **Browser shell simulator validation & parity**: `tri new` and `tri .` now enforce `validateSimulatorName` (rejecting reserved names like `CON`, `.tri.json`, and >120-char slugs) and report `Already exists` instead of silently entering; `tri cd` opens the picker with `allowCreate = false` (`[cd]` badge, `+ Create` hidden); `computeRenameName` adds today's date prefix for undated directories; and `resolveSingleProject` normalizes whitespace before exact matching.
+- **Browser playground interaction polish**: clicking a row during auto-demo stops auto-demo and immediately handles the click instead of swallowing it, and `Up`/`Down`/`Ctrl-J`/`Ctrl-K` clamp at list bounds without wrapping.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
@@ -55,5 +72,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial native Windows PowerShell 5.1 and PowerShell 7 implementation inspired by `tobi/try`.
 - Core `tri` CLI and exported functions (`Get-TriProject`, `New-TriProject`, `Enter-TriProject`, `Remove-TriProject`, `Rename-TriProject`) with interactive TUI picker, Git clone/worktree support, and zero-config module installation via `install.ps1`.
 
+[1.3.1]: https://github.com/Scrates1/tri/releases/tag/v1.3.1
 [1.3.0]: https://github.com/Scrates1/tri/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Scrates1/tri/releases/tag/v1.2.0

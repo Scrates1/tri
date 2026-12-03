@@ -49,7 +49,13 @@ namespace TriV2
             bool showQuery = height >= 4 || (height == 3 && !hasInputError);
 
             List<string> lines = new List<string>(height);
-            if (showTitle) lines.Add(Esc + "1;36m" + Clip("  tri  /  WINDOWS", width) + Esc + "0m");
+            if (showTitle)
+            {
+                string title = allowCreate
+                    ? "  tri  /  WINDOWS"
+                    : (width >= 23 ? "  tri  /  WINDOWS  [cd]" : "  tri  [cd]");
+                lines.Add(Esc + "1;36m" + Clip(title, width) + Esc + "0m");
+            }
             if (showRoot) lines.Add(Esc + "90m" + Clip("  " + (root ?? ""), width) + Esc + "0m");
             if (showBlankTop) lines.Add("");
 
@@ -73,11 +79,27 @@ namespace TriV2
             bool hasQuery = queryBuf != null && queryBuf.Text.Length > 0;
             if (totalRows == 0 && rows > 0)
             {
-                string emptyText = hasQuery
-                    ? "    No matching projects -- keep typing or Esc to clear"
-                    : (allowCreate
+                string emptyText;
+                if (hasQuery)
+                {
+                    emptyText = "    No matching projects -- Ctrl-U to clear, or Esc to exit";
+                    if (allowCreate && String.IsNullOrEmpty(createName))
+                    {
+                        string ignored;
+                        string createErr;
+                        bool valid = ProjectValidator.ResolveDatedName(queryBuf.Text, out ignored, out createErr);
+                        if (!valid && !String.IsNullOrEmpty(createErr))
+                        {
+                            emptyText = "    Cannot create: " + createErr + " (Ctrl-U to clear)";
+                        }
+                    }
+                }
+                else
+                {
+                    emptyText = allowCreate
                         ? "    No experiments yet -- type a name to create YYYY-MM-DD-<name>"
-                        : "    No experiments yet -- use tri new <name> to create one");
+                        : "    No experiments yet -- use tri new <name> to create one";
+                }
                 lines.Add(Esc + "90m" + Clip(emptyText, width) + Esc + "0m");
                 for (int row = 1; row < rows; row++)
                 {
@@ -208,7 +230,7 @@ namespace TriV2
 
             if (mode == PickerMode.ConfirmDelete)
             {
-                string prompt = FormatConfirmDeletePrompt(pendingDeleteTargets, actionTargetName, width);
+                string prompt = FormatConfirmDeletePrompt(pendingDeleteTargets, actionTargetName, width, showFooterLine2);
                 lines.Add(Esc + "1;33m" + prompt + Esc + "0m");
                 if (showFooterLine2)
                 {
@@ -284,17 +306,17 @@ namespace TriV2
             else
             {
                 int markedCount = markedForDelete != null ? markedForDelete.Count : 0;
-                if (markedCount > 0)
+                if (!String.IsNullOrEmpty(statusMessage))
+                {
+                    lines.Add(FormatStatusLine(statusMessage, width));
+                }
+                else if (markedCount > 0)
                 {
                     bool hasHidden = HasHiddenMarks(safeMatches, markedForDelete);
                     string markStatus = hasHidden
                         ? "  " + markedCount + " marked for delete (includes hidden marks)  |  Enter confirm  Ctrl-D toggle  Esc clear"
                         : "  " + markedCount + " marked for delete  |  Enter confirm delete  Ctrl-D toggle  Esc clear";
                     lines.Add(Esc + "1;33m" + Clip(markStatus, width) + Esc + "0m");
-                }
-                else if (!String.IsNullOrEmpty(statusMessage))
-                {
-                    lines.Add(FormatStatusLine(statusMessage, width));
                 }
                 else
                 {
@@ -316,9 +338,17 @@ namespace TriV2
                 }
                 if (showFooterLine2)
                 {
-                    string hint = markedCount > 0
-                        ? "  Enter confirm delete  Ctrl-D toggle mark  Esc clear marks  Ctrl-C cancel"
-                        : "  Up/Down/Ctrl-J/K select  Enter open  Ctrl-R rename  Ctrl-G graduate  Ctrl-D mark-del  Esc cancel";
+                    string hint;
+                    if (markedCount > 0)
+                    {
+                        hint = "  Enter confirm delete  Ctrl-D toggle mark  Esc clear marks  Ctrl-C cancel";
+                    }
+                    else
+                    {
+                        hint = width >= 96
+                            ? "  Up/Down/Ctrl-J/K select  Enter open  Ctrl-R rename  Ctrl-G graduate  Ctrl-D mark-del  Esc cancel"
+                            : "  Up/Dn select  Enter open  ^R rename  ^G grad  ^D del  Esc quit";
+                    }
                     lines.Add(Esc + "90m" + Clip(hint, width) + Esc + "0m");
                 }
             }
@@ -354,6 +384,11 @@ namespace TriV2
 
         internal static string FormatConfirmDeletePrompt(string[] pendingDeleteTargets, string actionTargetName, int width)
         {
+            return FormatConfirmDeletePrompt(pendingDeleteTargets, actionTargetName, width, true);
+        }
+
+        internal static string FormatConfirmDeletePrompt(string[] pendingDeleteTargets, string actionTargetName, int width, bool hasFooterLine2)
+        {
             string prompt;
             if (pendingDeleteTargets != null && pendingDeleteTargets.Length > 1)
             {
@@ -363,14 +398,18 @@ namespace TriV2
                 string preview = n == 2
                     ? "(" + first + ", " + second + ")"
                     : "(" + first + ", " + second + ", +" + (n - 2) + ")";
-                prompt = "  Delete " + n + " marked projects " + preview + "? Press 'y' to confirm, any other key to cancel";
+                prompt = "  Delete " + n + " marked projects " + preview + "?";
             }
             else
             {
                 string target = (pendingDeleteTargets != null && pendingDeleteTargets.Length == 1)
                     ? pendingDeleteTargets[0]
                     : (actionTargetName ?? "");
-                prompt = "  Delete '" + target + "'? Press 'y' to confirm, any other key to cancel";
+                prompt = "  Delete '" + target + "'?";
+            }
+            if (!hasFooterLine2)
+            {
+                prompt = prompt + " [y/N]";
             }
             return Clip(prompt, width);
         }

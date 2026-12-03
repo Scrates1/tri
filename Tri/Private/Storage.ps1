@@ -100,8 +100,20 @@ function Read-TriVisits {
             try {
                 # Newer PowerShell converts ISO JSON strings to DateTime automatically.
                 # Do not round-trip those values through a culture-specific string.
-                if ($property.Value -is [datetime]) { $visits[$property.Name] = $property.Value.ToUniversalTime() }
-                else { $visits[$property.Name] = [datetime]::Parse($property.Value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime() }
+                if ($property.Value -is [datetime]) {
+                    $dtVal = $property.Value
+                    if ($dtVal.Kind -eq [DateTimeKind]::Unspecified) {
+                        $visits[$property.Name] = [datetime]::SpecifyKind($dtVal, [DateTimeKind]::Utc)
+                    } else {
+                        $visits[$property.Name] = $dtVal.ToUniversalTime()
+                    }
+                } else {
+                    $visits[$property.Name] = [datetime]::Parse(
+                        [string]$property.Value,
+                        [Globalization.CultureInfo]::InvariantCulture,
+                        ([Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal)
+                    )
+                }
             } catch {
                 if ($Strict) { throw }
             }
@@ -200,85 +212,6 @@ function Rename-TriVisit {
         $visits.Remove($NewName)
         $visits[$NewName] = $timestamp
         return $true
-    }
-}
-
-function Get-TriRuntimeTag {
-    $major = [Environment]::Version.Major
-    if ($PSVersionTable.ContainsKey('PSEdition') -and $PSVersionTable.PSEdition -eq 'Core') {
-        return ('netcore' + $major)
-    }
-    return ('netfx' + $major)
-}
-
-function Get-TriEngineSourceFiles {
-    $engineDir = Join-Path $script:ModuleRoot 'Engine'
-    if (-not [IO.Directory]::Exists($engineDir)) {
-        throw "Engine source directory not found: $engineDir"
-    }
-    $files = @(Get-ChildItem -LiteralPath $engineDir -Filter '*.cs' | Sort-Object Name | Select-Object -ExpandProperty FullName)
-    if ($files.Count -eq 0) {
-        throw "No C# source files found in: $engineDir"
-    }
-    return $files
-}
-
-function Get-TriEngineHash {
-    param([Parameter(Mandatory=$true)][string[]]$SourceFiles)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $ms = New-Object System.IO.MemoryStream
-    $utf8 = New-Object System.Text.UTF8Encoding($false)
-    try {
-        $sorted = @($SourceFiles | Sort-Object { [IO.Path]::GetFileName($_) })
-        foreach ($filePath in $sorted) {
-            $nameBytes = $utf8.GetBytes([IO.Path]::GetFileName($filePath))
-            $ms.Write($nameBytes, 0, $nameBytes.Length)
-            $ms.WriteByte(0)
-            $contentBytes = [IO.File]::ReadAllBytes($filePath)
-            $lenBytes = $utf8.GetBytes($contentBytes.Length.ToString([Globalization.CultureInfo]::InvariantCulture))
-            $ms.Write($lenBytes, 0, $lenBytes.Length)
-            $ms.WriteByte(0)
-            if ($contentBytes.Length -gt 0) {
-                $ms.Write($contentBytes, 0, $contentBytes.Length)
-            }
-            $ms.WriteByte(0)
-        }
-        $ms.Position = 0
-        $hashBytes = $sha.ComputeHash($ms)
-        return ([BitConverter]::ToString($hashBytes).Replace('-', '').ToLowerInvariant()).Substring(0, 12)
-    } finally {
-        $ms.Dispose()
-        $sha.Dispose()
-    }
-}
-
-function Build-TriEngineAssembly {
-    param(
-        [Parameter(Mandatory=$true)][string[]]$SourceFiles,
-        [Parameter(Mandatory=$true)][string]$OutputPath
-    )
-    $outputDir = [IO.Path]::GetDirectoryName($OutputPath)
-    if ($outputDir) { [void][IO.Directory]::CreateDirectory($outputDir) }
-    $tempDll = Join-Path $outputDir ('.' + [IO.Path]::GetFileNameWithoutExtension($OutputPath) + '.' + [guid]::NewGuid().ToString('N') + '.tmp.dll')
-    try {
-        Add-Type -LiteralPath $SourceFiles -OutputAssembly $tempDll -OutputType Library -ErrorAction Stop
-        if ([IO.File]::Exists($OutputPath)) {
-            try {
-                [IO.File]::Replace($tempDll, $OutputPath, [NullString]::Value)
-            } catch {
-                if (-not [IO.File]::Exists($OutputPath)) { throw }
-            }
-        } else {
-            try {
-                [IO.File]::Move($tempDll, $OutputPath)
-            } catch {
-                if (-not [IO.File]::Exists($OutputPath)) { throw }
-            }
-        }
-    } finally {
-        if ([IO.File]::Exists($tempDll)) {
-            try { [IO.File]::Delete($tempDll) } catch {}
-        }
     }
 }
 

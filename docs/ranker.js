@@ -235,11 +235,12 @@
     return fallbackMs;
   }
 
+  /* Matches .NET StringComparer.OrdinalIgnoreCase (uppercase UTF-16 code units, so 'A' < '_') */
   function compareOrdinalIgnoreCase(a, b) {
-    const al = String(a || '').toLowerCase();
-    const bl = String(b || '').toLowerCase();
-    if (al < bl) return -1;
-    if (al > bl) return 1;
+    const au = String(a || '').toUpperCase();
+    const bu = String(b || '').toUpperCase();
+    if (au < bu) return -1;
+    if (au > bu) return 1;
     return 0;
   }
 
@@ -373,6 +374,7 @@
     normalizeName: normalizeName,
     equalsSlice: equalsSlice,
     fuzzyMatch: fuzzyMatch,
+    compareOrdinalIgnoreCase: compareOrdinalIgnoreCase,
     rankItems: rankItems,
     formatScore: formatScore,
     formatAge: formatAge,
